@@ -7,6 +7,7 @@
 //
 
 #import "ESEngine.h"
+#import "ESCloudKitStatusMonitor.h"
 #import "ESCoreDataStack.h"
 #import "MCPSocketClient.h"
 #import "MCPUnixSocketServer.h"
@@ -169,6 +170,9 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
 /// notifications, which is what lets concurrent instances share one store.
 - (void)loadEngineIfNeeded {
     if (self.dispatchMap) return;
+
+    // Before the container exists, so the one-shot CloudKit Setup event is seen.
+    [ESCloudKitStatusMonitor shared];
 
     ESCoreDataStack *stack = [ESCoreDataStack shared];
 

@@ -23,5 +23,6 @@
 - (void)showMemoryScope:(id)sender;
 - (void)backUp:(id)sender;
 - (void)restore:(id)sender;
+- (void)reindexVectors:(id)sender;
 - (void)showPersonas:(id)sender;
 @end

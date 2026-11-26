@@ -27,6 +27,7 @@
 /// Set once this process has taken on the host's GUI and housekeeping — at launch
 /// or after a mid-session re-election. Never runs twice.
 @property (nonatomic) BOOL hostRoleActive;
+@property (nonatomic) BOOL reindexing;
 /// When -applicationDidFinishLaunching ran. A re-election that promotes this
 /// process within kESStartupWindow of it is still part of startup (Claude
 /// Desktop's probe handoff), not a mid-session event. See -activateHostRoleAtLaunch:.
@@ -243,6 +244,12 @@ static const NSTimeInterval kESGreetDelay = 2.0;
     restoreItem.image = [NSImage imageWithSystemSymbolName:@"square.and.arrow.up"
                                   accessibilityDescription:@"Restore"];
     [fileMenu addItem:[NSMenuItem separatorItem]];
+    // Nil target like Back Up / Restore: routed to the delegate's -reindexVectors:.
+    NSMenuItem *reindexItem = [fileMenu addItemWithTitle:@"Reindex Vectors…"
+                                                  action:@selector(reindexVectors:) keyEquivalent:@""];
+    reindexItem.image = [NSImage imageWithSystemSymbolName:@"arrow.triangle.2.circlepath"
+                                  accessibilityDescription:@"Reindex Vectors"];
+    [fileMenu addItem:[NSMenuItem separatorItem]];
     NSMenuItem *closeItem = [fileMenu addItemWithTitle:@"Close Window"
                                                 action:@selector(performClose:) keyEquivalent:@"w"];
     closeItem.image = [NSImage imageWithSystemSymbolName:@"xmark"
@@ -322,6 +329,51 @@ static const NSTimeInterval kESGreetDelay = 2.0;
 /// Mirrors -[AppDelegate restoreDatabase:] in the Server target.
 - (void)restore:(id)sender {
     [ESBackupCommands presentRestorePanel];
+}
+
+/// Delete every vector and re-encode every entry's summary under the active
+/// embedder — the same engine call as archive_maintenance(reindexSummaries) and
+/// the Server target's Reindex Vectors. Asks first: it runs for minutes on a
+/// large archive and semantic search is incomplete until it finishes.
+- (void)reindexVectors:(id)sender {
+    [NSApp activateIgnoringOtherApps:YES];
+    if (self.reindexing) {
+        NSAlert *busy = [[NSAlert alloc] init];
+        busy.messageText = @"Reindex already running";
+        busy.informativeText = @"You will be told when it completes.";
+        [busy addButtonWithTitle:@"OK"];
+        [busy runModal];
+        return;
+    }
+
+    NSAlert *confirm = [[NSAlert alloc] init];
+    confirm.messageText = @"Reindex all vectors?";
+    confirm.informativeText = @"Every entry's search vector is deleted and recomputed. This can take "
+                              @"several minutes on a large archive, and semantic search is incomplete "
+                              @"until it finishes. Entries themselves are not changed.";
+    [confirm addButtonWithTitle:@"Reindex"];
+    [confirm addButtonWithTitle:@"Cancel"];
+    if ([confirm runModal] != NSAlertFirstButtonReturn) return;
+
+    self.reindexing = YES;
+    [[ESVectorEngine shared] recomputeAllVectorsWithCompletion:^(BOOL success, NSUInteger count, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.reindexing = NO;
+            NSAlert *done = [[NSAlert alloc] init];
+            if (success) {
+                done.messageText = @"Reindex complete";
+                done.informativeText = [NSString stringWithFormat:@"%lu vectors recomputed.",
+                                        (unsigned long)count];
+            } else {
+                done.messageText = @"Reindex failed";
+                done.informativeText = error.localizedDescription ?: @"Unknown error.";
+                done.alertStyle = NSAlertStyleWarning;
+            }
+            [done addButtonWithTitle:@"OK"];
+            [NSApp activateIgnoringOtherApps:YES];
+            [done runModal];
+        });
+    }];
 }
 
 - (BOOL)applicationSupportsSecureRestorableState:(NSApplication *)app {

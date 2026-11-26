@@ -60,6 +60,16 @@
         [root addSubview:v];
     }
 
+    // A subclass's extra section, if any, sits between the last checkbox and
+    // Apply; the button hangs off whichever of the two is lowest.
+    NSView *accessory = [self accessoryView];
+    NSView *lastSection = self.showMainWindowCheckbox;
+    if (accessory) {
+        accessory.translatesAutoresizingMaskIntoConstraints = NO;
+        [root addSubview:accessory];
+        lastSection = accessory;
+    }
+
     CGFloat m = 20;
 
     // The preferred size, held at high-but-not-required priority. -fittingSize
@@ -95,11 +105,23 @@
         [self.showMainWindowCheckbox.topAnchor constraintEqualToAnchor:self.launchAtLoginCheckbox.bottomAnchor constant:6],
         [self.showMainWindowCheckbox.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:m],
 
-        [self.applyButton.topAnchor constraintEqualToAnchor:self.showMainWindowCheckbox.bottomAnchor constant:20],
+        [self.applyButton.topAnchor constraintEqualToAnchor:lastSection.bottomAnchor constant:20],
         [self.applyButton.trailingAnchor constraintEqualToAnchor:root.trailingAnchor constant:-m],
     ]];
 
+    if (accessory) {
+        [NSLayoutConstraint activateConstraints:@[
+            [accessory.topAnchor constraintEqualToAnchor:self.showMainWindowCheckbox.bottomAnchor constant:18],
+            [accessory.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:m],
+            [accessory.trailingAnchor constraintLessThanOrEqualToAnchor:root.trailingAnchor constant:-m],
+        ]];
+    }
+
     self.view = root;
+}
+
+- (nullable NSView *)accessoryView {
+    return nil;
 }
 
 #pragma mark - Lifecycle

@@ -34,6 +34,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// has already persisted it. The base implementation offers a relaunch.
 - (void)promptRelaunch;
 
+/// Hook for subclasses: an extra section placed between the Startup checkboxes
+/// and the Apply button. Must size itself with Auto Layout. The base
+/// implementation returns nil (no extra section).
+- (nullable NSView *)accessoryView;
+
 @end
 
 NS_ASSUME_NONNULL_END

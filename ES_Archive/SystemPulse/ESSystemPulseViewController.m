@@ -9,6 +9,8 @@
 //
 
 #import "ESSystemPulseViewController.h"
+#import "ESCloudKitStatusMonitor.h"
+#import "ESCloudKitStatusView.h"
 #import "MCPServer.h"
 #import "ESServerConfig.h"
 #import "ESLog.h"
@@ -38,127 +40,9 @@ static const NSUInteger kToolNameColumnWidth = 24;
 // the full argument).
 static const NSUInteger kArgMaxChars = 30;
 
-#pragma mark - ESCloudKitDot (file-private)
-
-typedef NS_ENUM(NSInteger, ESCloudKitDotState) {
-    ESCloudKitDotStateIdle,
-    ESCloudKitDotStateActive,
-    ESCloudKitDotStateSuccess,
-    ESCloudKitDotStateError,
-};
-
-@interface ESCloudKitDot : NSView
-@property (nonatomic, copy)   NSString *label;                // "Setup" | "Import" | "Export"
-@property (nonatomic, assign) BOOL isLink;                    // stays green on success, no fade
-@property (nonatomic, assign) ESCloudKitDotState state;
-@property (nonatomic, strong, nullable) NSDate *lastEventDate;
-@property (nonatomic, strong, nullable) NSError *lastError;
-- (void)applyState:(ESCloudKitDotState)state timestamp:(NSDate *)ts error:(nullable NSError *)error;
-- (void)fadeToIdle;
-@end
-
-@implementation ESCloudKitDot
-
-- (instancetype)init {
-    self = [super initWithFrame:NSMakeRect(0, 0, 8, 8)];
-    if (!self) return nil;
-
-    self.translatesAutoresizingMaskIntoConstraints = NO;
-    self.wantsLayer = YES;
-    self.layer.cornerRadius = 4;
-    _state = ESCloudKitDotStateIdle;
-    [NSLayoutConstraint activateConstraints:@[
-        [self.widthAnchor constraintEqualToConstant:8],
-        [self.heightAnchor constraintEqualToConstant:8],
-    ]];
-    [self applyAppearance];
-    return self;
-}
-
-- (void)applyState:(ESCloudKitDotState)state
-         timestamp:(NSDate *)ts
-             error:(nullable NSError *)error {
-    self.lastEventDate = ts;
-    self.lastError = error;
-    self.state = state;
-    [self applyAppearance];
-    [self refreshTooltip];
-
-    // Burst handling: Import/Export dots fade back to idle ~0.3s after the
-    // LAST event in a run. Cancel any pending fade and reschedule.
-    [NSObject cancelPreviousPerformRequestsWithTarget:self
-                                             selector:@selector(fadeToIdle)
-                                               object:nil];
-    if (state == ESCloudKitDotStateSuccess && !self.isLink) {
-        [self performSelector:@selector(fadeToIdle) withObject:nil afterDelay:0.3];
-    }
-}
-
-- (void)fadeToIdle {
-    // Only demote a plain Success → Idle. If the user has since entered
-    // Active or Error, leave it alone.
-    if (self.state == ESCloudKitDotStateSuccess) {
-        self.state = ESCloudKitDotStateIdle;
-        [self applyAppearance];
-    }
-}
-
-- (void)applyAppearance {
-    [self.layer removeAnimationForKey:@"opacityPulse"];
-    self.layer.opacity = 1.0;
-
-    switch (self.state) {
-        case ESCloudKitDotStateIdle:
-            self.layer.backgroundColor = NSColor.tertiaryLabelColor.CGColor;
-            break;
-        case ESCloudKitDotStateActive:
-            self.layer.backgroundColor = NSColor.systemBlueColor.CGColor;
-            [self startPulseAnimation];
-            break;
-        case ESCloudKitDotStateSuccess:
-            self.layer.backgroundColor = NSColor.systemGreenColor.CGColor;
-            break;
-        case ESCloudKitDotStateError:
-            self.layer.backgroundColor = NSColor.systemRedColor.CGColor;
-            break;
-    }
-}
-
-- (void)startPulseAnimation {
-    CABasicAnimation *pulse = [CABasicAnimation animationWithKeyPath:@"opacity"];
-    pulse.fromValue = @1.0;
-    pulse.toValue = @0.35;
-    pulse.duration = 0.9;
-    pulse.autoreverses = YES;
-    pulse.repeatCount = HUGE_VALF;
-    [self.layer addAnimation:pulse forKey:@"opacityPulse"];
-}
-
-- (void)refreshTooltip {
-    NSString *stateStr;
-    switch (self.state) {
-        case ESCloudKitDotStateIdle:    stateStr = @"idle";    break;
-        case ESCloudKitDotStateActive:  stateStr = @"active";  break;
-        case ESCloudKitDotStateSuccess: stateStr = @"success"; break;
-        case ESCloudKitDotStateError:   stateStr = @"error";   break;
-    }
-
-    if (self.lastEventDate) {
-        NSDateFormatter *fmt = [[NSDateFormatter alloc] init];
-        fmt.dateFormat = @"HH:mm:ss";
-        self.toolTip = [NSString stringWithFormat:@"%@ — %@ at %@",
-                        self.label, stateStr,
-                        [fmt stringFromDate:self.lastEventDate]];
-    } else {
-        self.toolTip = [NSString stringWithFormat:@"%@ — %@", self.label, stateStr];
-    }
-}
-
-@end
-
 #pragma mark - ViewController
 
-@interface ESSystemPulseViewController () <NSFetchedResultsControllerDelegate, NSPopoverDelegate>
+@interface ESSystemPulseViewController () <NSFetchedResultsControllerDelegate>
 @property (nonatomic, strong) NSView *trafficLight;
 @property (nonatomic, strong) NSTextField *serverStatusLabel;
 @property (nonatomic, strong) NSTextField *portLabel;
@@ -167,17 +51,12 @@ typedef NS_ENUM(NSInteger, ESCloudKitDotState) {
 @property (nonatomic, strong) NSTextField *cacheSizeLabel;
 @property (nonatomic, strong) NSTextField *toolCallCountLabel;
 @property (nonatomic, strong) NSTextField *queueDepthLabel;
-@property (nonatomic, strong) ESCloudKitDot *ckLinkDot;
-@property (nonatomic, strong) ESCloudKitDot *ckImportDot;
-@property (nonatomic, strong) ESCloudKitDot *ckExportDot;
-@property (nonatomic, strong) NSPopover *activePopover;
 @property (nonatomic, strong) NSScrollView *logScrollView;
 @property (nonatomic, strong) NSTextView *logTextView;
 @property (nonatomic, strong) NSFetchedResultsController *memoryFRC;
 @property (nonatomic, strong) NSFetchedResultsController *vectorFRC;
 @property (nonatomic, assign) NSUInteger toolCallCount;
 @property (nonatomic, assign) BOOL startupLogged;
-@property (nonatomic, assign) BOOL cloudKitLinkLogged;
 @end
 
 @implementation ESSystemPulseViewController
@@ -202,14 +81,16 @@ typedef NS_ENUM(NSInteger, ESCloudKitDotState) {
                                                  name:ESToolExecutedNotification
                                                object:nil];
 
-    // CloudKit sync indicators — ESCoreDataStack already observes the same
-    // notification for logging; we register a parallel observer to drive
-    // the three dots. The event carries the type (Setup/Import/Export),
-    // the start/succeeded flags, and the error (if any).
+    // The CloudKit dots draw themselves from ESCloudKitStatusMonitor (see
+    // ESCloudKitStatusView); all this dashboard adds is one log line when the
+    // link is first known to be live — now, if that already happened.
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(cloudKitEventChanged:)
-                                                 name:NSPersistentCloudKitContainerEventChangedNotification
+                                             selector:@selector(cloudKitLinkBecameActive:)
+                                                 name:ESCloudKitLinkDidBecomeActiveNotification
                                                object:nil];
+    if ([ESCloudKitStatusMonitor shared].linkActive) {
+        [self appendStartupLine:@"CloudKit link active"];
+    }
 
     // Surface Core Data / CloudKit errors in the System Pulse log so failures
     // (especially in Release builds where ESLog is stripped) are visible
@@ -304,7 +185,7 @@ typedef NS_ENUM(NSInteger, ESCloudKitDotState) {
     self.queueDepthLabel    = [self statValueLabel];
 
     // CloudKit row — three dots with inline labels.
-    NSView *cloudKitRow = [self buildCloudKitRow];
+    NSView *cloudKitRow = [[ESCloudKitStatusView alloc] init];
 
     NSGridView *grid = [NSGridView gridViewWithViews:@[
         @[[self statTitleLabel:@"Entries"],   self.memoryCountLabel],
@@ -371,46 +252,6 @@ typedef NS_ENUM(NSInteger, ESCloudKitDotState) {
                    forOrientation:NSLayoutConstraintOrientationVertical];
     [self.logScrollView setContentHuggingPriority:NSLayoutPriorityDefaultLow
                                    forOrientation:NSLayoutConstraintOrientationVertical];
-}
-
-/// Build the CloudKit indicator row: three (dot + label) pairs in a horizontal
-/// stack. Each dot has a click recognizer that opens a detail popover.
-- (NSView *)buildCloudKitRow {
-    self.ckLinkDot   = [self makeDotWithLabel:@"Setup"  isLink:YES];
-    self.ckImportDot = [self makeDotWithLabel:@"Import" isLink:NO];
-    self.ckExportDot = [self makeDotWithLabel:@"Export" isLink:NO];
-
-    NSStackView *row = [NSStackView stackViewWithViews:@[
-        self.ckLinkDot,   [self ckCaptionLabel:@"Link"],
-        self.ckImportDot, [self ckCaptionLabel:@"↓ In"],
-        self.ckExportDot, [self ckCaptionLabel:@"↑ Out"],
-    ]];
-    row.orientation = NSUserInterfaceLayoutOrientationHorizontal;
-    row.alignment = NSLayoutAttributeCenterY;
-    row.spacing = 4;
-    [row setCustomSpacing:10 afterView:[row.views objectAtIndex:1]];
-    [row setCustomSpacing:10 afterView:[row.views objectAtIndex:3]];
-    return row;
-}
-
-- (ESCloudKitDot *)makeDotWithLabel:(NSString *)label isLink:(BOOL)isLink {
-    ESCloudKitDot *dot = [[ESCloudKitDot alloc] init];
-    dot.label = label;
-    dot.isLink = isLink;
-    [dot refreshTooltip];
-
-    NSClickGestureRecognizer *click = [[NSClickGestureRecognizer alloc]
-        initWithTarget:self action:@selector(cloudKitDotClicked:)];
-    [dot addGestureRecognizer:click];
-    return dot;
-}
-
-- (NSTextField *)ckCaptionLabel:(NSString *)text {
-    NSTextField *tf = [NSTextField labelWithString:text];
-    tf.translatesAutoresizingMaskIntoConstraints = NO;
-    tf.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
-    tf.textColor = NSColor.secondaryLabelColor;
-    return tf;
 }
 
 #pragma mark - FRC Setup
@@ -480,120 +321,10 @@ typedef NS_ENUM(NSInteger, ESCloudKitDotState) {
         : @"idle";
 }
 
-#pragma mark - CloudKit Events
+#pragma mark - CloudKit
 
-- (void)cloudKitEventChanged:(NSNotification *)note {
-    NSPersistentCloudKitContainerEvent *event =
-        note.userInfo[NSPersistentCloudKitContainerEventUserInfoKey];
-    if (!event) return;
-
-    // The Link dot's original signal — the one-shot Setup event — fires once,
-    // early, and the dashboard is usually opened lazily long after, so it's
-    // routinely missed and the dot stays gray. But a successful Import or
-    // Export is itself proof the CloudKit link is live: drive Link green off
-    // any sync success, not just Setup. isLink dots hold green (no fade), so
-    // one successful round-trip lights it and it stays lit.
-    if (event.succeeded && !event.error &&
-        (event.type == NSPersistentCloudKitContainerEventTypeImport ||
-         event.type == NSPersistentCloudKitContainerEventTypeExport)) {
-        NSDate *ts = event.endDate ?: event.startDate ?: [NSDate now];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self.ckLinkDot applyState:ESCloudKitDotStateSuccess timestamp:ts error:nil];
-            if (!self.cloudKitLinkLogged) {
-                self.cloudKitLinkLogged = YES;
-                [self appendStartupLine:@"CloudKit link active"];
-            }
-        });
-    }
-
-    ESCloudKitDot *dot = nil;
-    switch (event.type) {
-        case NSPersistentCloudKitContainerEventTypeSetup:  dot = self.ckLinkDot;   break;
-        case NSPersistentCloudKitContainerEventTypeImport: dot = self.ckImportDot; break;
-        case NSPersistentCloudKitContainerEventTypeExport: dot = self.ckExportDot; break;
-    }
-    if (!dot) return;
-
-    ESCloudKitDotState state;
-    if (event.error) {
-        state = ESCloudKitDotStateError;
-    } else if (event.succeeded) {
-        state = ESCloudKitDotStateSuccess;
-    } else {
-        state = ESCloudKitDotStateActive;
-    }
-
-    // NSPersistentCloudKitContainerEvent notifications can arrive off the
-    // main queue; dot UI must be updated on main.
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [dot applyState:state timestamp:(event.endDate ?: event.startDate ?: [NSDate now])
-                  error:event.error];
-
-        if (event.type == NSPersistentCloudKitContainerEventTypeSetup
-                && event.succeeded && !self.cloudKitLinkLogged) {
-            self.cloudKitLinkLogged = YES;
-            [self appendStartupLine:@"CloudKit link active"];
-        }
-    });
-}
-
-- (void)cloudKitDotClicked:(NSClickGestureRecognizer *)sender {
-    if (![sender.view isKindOfClass:[ESCloudKitDot class]]) return;
-    ESCloudKitDot *dot = (ESCloudKitDot *)sender.view;
-    [self presentDetailPopoverForDot:dot];
-}
-
-- (void)presentDetailPopoverForDot:(ESCloudKitDot *)dot {
-    [self.activePopover performClose:nil];
-
-    NSString *stateStr;
-    switch (dot.state) {
-        case ESCloudKitDotStateIdle:    stateStr = @"Idle";    break;
-        case ESCloudKitDotStateActive:  stateStr = @"Active";  break;
-        case ESCloudKitDotStateSuccess: stateStr = @"Success"; break;
-        case ESCloudKitDotStateError:   stateStr = @"Error";   break;
-    }
-
-    NSMutableString *body = [NSMutableString stringWithFormat:@"%@\nState: %@\n",
-                             dot.label, stateStr];
-    if (dot.lastEventDate) {
-        NSISO8601DateFormatter *iso = [[NSISO8601DateFormatter alloc] init];
-        [body appendFormat:@"Last event: %@\n", [iso stringFromDate:dot.lastEventDate]];
-    }
-    if (dot.lastError) {
-        [body appendFormat:@"\nError domain: %@\nCode: %ld\n%@",
-         dot.lastError.domain,
-         (long)dot.lastError.code,
-         dot.lastError.localizedDescription ?: @""];
-    }
-
-    NSTextField *label = [NSTextField wrappingLabelWithString:body];
-    label.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
-    label.translatesAutoresizingMaskIntoConstraints = NO;
-
-    NSViewController *content = [[NSViewController alloc] init];
-    content.view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 80)];
-    [content.view addSubview:label];
-    [NSLayoutConstraint activateConstraints:@[
-        [label.topAnchor constraintEqualToAnchor:content.view.topAnchor constant:12],
-        [label.bottomAnchor constraintEqualToAnchor:content.view.bottomAnchor constant:-12],
-        [label.leadingAnchor constraintEqualToAnchor:content.view.leadingAnchor constant:12],
-        [label.trailingAnchor constraintEqualToAnchor:content.view.trailingAnchor constant:-12],
-        [content.view.widthAnchor constraintEqualToConstant:400],
-    ]];
-
-    NSPopover *popover = [[NSPopover alloc] init];
-    popover.behavior = NSPopoverBehaviorTransient;
-    popover.contentViewController = content;
-    popover.delegate = self;
-    self.activePopover = popover;
-    [popover showRelativeToRect:dot.bounds ofView:dot preferredEdge:NSRectEdgeMaxY];
-}
-
-- (void)popoverDidClose:(NSNotification *)notification {
-    if (notification.object == self.activePopover) {
-        self.activePopover = nil;
-    }
+- (void)cloudKitLinkBecameActive:(NSNotification *)note {
+    [self appendStartupLine:@"CloudKit link active"];
 }
 
 #pragma mark - Startup Log

@@ -84,6 +84,10 @@
     restoreItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
     restoreItem.target = delegate;
 
+    [menu addItemWithTitle:@"Reindex Vectors…"
+                    action:@selector(reindexVectors:)
+             keyEquivalent:@""].target = delegate;
+
     // Persona housekeeping (delete / merge) — a delegate command like the ones
     // above, so both this status item and the Full-mode main menu share it.
     [menu addItemWithTitle:@"Manage Personas…"

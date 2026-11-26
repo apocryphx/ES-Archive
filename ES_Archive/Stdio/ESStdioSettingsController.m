@@ -7,6 +7,7 @@
 //
 
 #import "ESStdioSettingsController.h"
+#import "ESCloudKitStatusView.h"
 
 @implementation ESStdioSettingsController
 
@@ -29,6 +30,20 @@
     } else {
         [a runModal];
     }
+}
+
+/// iCloud sync status: the three CloudKit dots System Pulse shows in the Server
+/// app. Meaningful here because Settings is only ever raised by the elected
+/// host, which owns the persistent container whose events the dots follow.
+- (NSView *)accessoryView {
+    NSTextField *header = [NSTextField labelWithString:@"iCloud Sync"];
+    header.font = [NSFont boldSystemFontOfSize:13];
+
+    NSStackView *section = [NSStackView stackViewWithViews:@[header, [[ESCloudKitStatusView alloc] init]]];
+    section.orientation = NSUserInterfaceLayoutOrientationVertical;
+    section.alignment = NSLayoutAttributeLeading;
+    section.spacing = 8;
+    return section;
 }
 
 #pragma mark - Presentation
