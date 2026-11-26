@@ -7,12 +7,9 @@
 //
 //  Slim persona management for the UDS/stdio host.
 //
-//  The HTTP Server target manages personas through the full two-pane split
-//  (ESAuthorConfigController + ESPortConfigController): create, rename, merge,
-//  delete, and per-port bindings. None of that applies over the socket: a
-//  stdio session declares its persona per connection (--author), there are no
-//  listening ports to bind and no reason to pre-create an empty persona. What
-//  remains useful is housekeeping over the personas that already exist in the
+//  A stdio session declares its persona per connection (--author), so there
+//  is nothing to bind and no reason to pre-create an empty persona. What is
+//  useful is housekeeping over the personas that already exist in the
 //  archive — so this surface offers exactly two operations:
 //
 //    • Delete  — remove a persona together with every record it authored.

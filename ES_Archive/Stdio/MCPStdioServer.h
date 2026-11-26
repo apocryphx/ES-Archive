@@ -11,11 +11,11 @@
 //    - esm.stdio.work  (concurrent) : one block per inbound JSON-RPC line
 //    - esm.stdio.write (serial)     : serializes writes to the JSON-RPC fd
 //
-//  Requests are served in-process by ESEngine — there is no HTTP hop and
-//  no network listener anywhere in this target. The engine's dispatch
-//  layer does its own main-thread funneling (it serves multiple HTTP
-//  connections concurrently in the server target), so lines are handed to
-//  it straight from the concurrent work queue with no extra serialization.
+//  Requests are served in-process by ESEngine — there is no network
+//  listener anywhere in the app. The engine's dispatch layer does its own
+//  main-thread funneling (it also serves relayed peers concurrently), so
+//  lines are handed to it straight from the concurrent work queue with no
+//  extra serialization.
 //
 //  Shutdown is client-owned: stdin EOF or SIGTERM triggers a drain of the
 //  three queues in order, then a Core Data save, then terminate.

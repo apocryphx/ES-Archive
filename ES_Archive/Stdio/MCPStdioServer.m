@@ -253,8 +253,7 @@ static int gRPCFileDescriptor = -1;
         // lines still run on parallel worker threads.
         NSDictionary *response = [ESEngine.shared handleRequest:msg];
         if (response) output = ESMBEncodeJSON(response);
-        // nil response → notification or client response: write nothing
-        // (the stdio equivalent of the HTTP transport's bodyless 202).
+        // nil response → notification or client response: write nothing.
     }
 
     if (output) [self write:output];

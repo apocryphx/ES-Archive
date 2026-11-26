@@ -1,6 +1,6 @@
 //
 //  MCPDispatch.h
-//  ES Archive Server
+//  ES Archive
 //
 //  Created by Kolja Wawrowsky on 3/4/26.
 //
@@ -18,7 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
 @required
 + (NSArray <NSString*>*) methodNames ;
 /// Handle a JSON-RPC method. `scope` carries the per-request persona identity
-/// derived from the listening port (see ESRequestScope) and is threaded down to
+/// declared by the connection (see ESRequestScope) and is threaded down to
 /// the memory tools so reads/writes scope to the connecting persona's author.
 /// Dispatchers that don't touch memory simply ignore it.
 - (NSDictionary *)handleMethod:(NSString *)method params:(NSDictionary *)params scope:(ESRequestScope *)scope error:(NSError **)error;

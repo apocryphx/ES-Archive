@@ -23,7 +23,7 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
 @interface ESEngine ()
 @property (strong) NSDictionary<NSString *, id<MCPDispatching>> *dispatchMap;
 @property (strong) ESRequestScope *scope;
-// When non-nil, a shared ES Archive Server owns the engine and we relay to it
+// When non-nil, another session hosts the shared engine and we relay to it
 // over the socket instead of hosting Core Data + embedders in this process.
 @property (strong, nullable) MCPSocketClient *remote;
 // Core dispatch under an explicit scope. -handleRequest: uses our own session
@@ -54,9 +54,7 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
 
 #pragma mark - Startup
 
-/// Keep in sync with +[MCPServer allDispatchClassNames] in Server/MCPServer.m
-/// (the HTTP transport, not compiled into this target). Both transports must
-/// route the same method surface to the same dispatchers.
+/// The dispatchers that make up the MCP method surface.
 + (NSArray<NSString *> *)dispatchClassNames {
     return @[
         @"MCPCoreDispatcher", @"MCPToolDispatcher", @"MCPResourcesDispatcher",
@@ -82,7 +80,7 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
 /// MCPUnixSocketServer re-binds cleanly after a -stop.
 - (void)electAndConnect {
     ESTrace(@"engine election begins");
-    // 0. If an ES Archive Server is already running, it owns the one shared
+    // 0. If another session already hosts the engine, it owns the one shared
     //    engine. Connect and relay to it — and skip the whole local bring-up
     //    below, so this stdio process never loads Core Data or the embedder.
     //    That is the point of the socket: N Claude sessions, one engine.
@@ -156,8 +154,7 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
 
     // Backfill (encoding vectors for embeddable memories that synced in without
     // one) is NOT done here — it runs once per host in ESStdioAppDelegate right
-    // after -start (or on ESEngineDidBecomeHostNotification), the stdio analogue
-    // of the HTTP app's applicationDidFinishLaunching. Kept out of here so a relay
+    // after -start (or on ESEngineDidBecomeHostNotification). Kept out of here so a relay
     // (which returns above, engine never loaded) can't trigger it; only the
     // elected host, which loaded the engine, backfills. Newly stored memories
     // still get their vector at store time regardless.
@@ -176,7 +173,7 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
 
     ESCoreDataStack *stack = [ESCoreDataStack shared];
 
-    // One-time tag migration, same as the HTTP app's launch path.
+    // One-time tag migration.
     [ESTagMigration runIfNeededWithContext:stack.viewContext];
 
     // Automatic deduplication — the archive's integrity guard. Only the elected
@@ -194,7 +191,7 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
     // relaying to us carry their OWN author per connection.
     self.scope = [ESRequestScope scopeWithAuthor:self.authorOverride];
 
-    // Dispatch map — same registry the HTTP transport builds.
+    // Dispatch map: method name → the dispatcher that handles it.
     NSMutableDictionary<NSString *, id<MCPDispatching>> *map = [NSMutableDictionary dictionary];
     for (NSString *className in [ESEngine dispatchClassNames]) {
         Class cls = NSClassFromString(className);
@@ -289,8 +286,7 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
 - (nullable NSDictionary *)handleRequest:(NSDictionary *)rpc {
     if (![rpc isKindOfClass:NSDictionary.class]) return nil;
 
-    // Client responses carry no method — acknowledge silently, matching the
-    // HTTP transport.
+    // Client responses carry no method — acknowledge silently.
     if (!rpc[@"method"]) return nil;
 
     NSDictionary *reply = nil;
@@ -329,10 +325,9 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
 
     NSDictionary *params = [rpc[@"params"] isKindOfClass:NSDictionary.class] ? rpc[@"params"] : @{};
 
-    // Same main-thread funnel as -[MCPServer dispatchJSONRPC:scope:error:] —
-    // the Core Data viewContext is main-queue bound. Callers on the stdio
-    // work queue block here exactly like GCDWebServer's worker threads do in
-    // the HTTP target.
+    // The main-thread funnel: the Core Data viewContext is main-queue bound,
+    // so callers on the stdio work queue and the socket's connection queue
+    // block here while their request runs.
     __block NSDictionary *result = nil;
     __block NSError *error = nil;
     ExecuteOnMainThread(^id {

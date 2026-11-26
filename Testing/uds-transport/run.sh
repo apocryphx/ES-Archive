@@ -22,6 +22,7 @@ xcrun --sdk macosx clang \
   "$ROOT/ES_Archive/Server/MCPUnixSocketServer.m" \
   "$ROOT/ES_Archive/Server/ESEngineSocket.m" \
   "$ROOT/ES_Archive/Stdio/MCPSocketClient.m" \
+  "$ROOT/ES_Archive/ESLog.m" \
   -framework Foundation
 
 "$OUT"

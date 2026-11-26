@@ -1,6 +1,6 @@
 # Packaging
 
-ES Archive MCP and ES Archive Server ship through the **Mac App Store only**.
+ES Archive MCP ships through the **Mac App Store only**.
 There are no GitHub releases and no MCP registry entry; technically inclined
 users build from source.
 

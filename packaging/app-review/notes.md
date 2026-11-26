@@ -92,10 +92,8 @@ timeline, discover forgotten entries, and so on. When the user talks to Claude,
 Claude decides when to call them. Archive Scope shows each call as a flash of
 activity on the entry it touched.
 
-Two flavours of the app exist. ES Archive MCP (this submission) speaks MCP
-over standard input and output: Claude Desktop launches it directly through a
-connector file the app generates. ES Archive Server speaks MCP over local HTTP
-for clients that prefer that.
+ES Archive MCP speaks MCP over standard input and output: Claude Desktop
+launches it directly through a connector file the app generates.
 
 ### Skills
 

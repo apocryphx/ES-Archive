@@ -13,10 +13,10 @@
 //  offset such as "+30 days", "-2h" or "-1 week". The offset is resolved
 //  against the engine's clock at the moment the call runs.
 //
-//  This used to be a pre-dispatch rewrite in the stdio host (ESBridgeCLI),
-//  which meant the promise held over stdio and failed over HTTP. Phase 2 of
-//  design-decisions/pipeline-unification.md moved it here so both apps keep
-//  it. Foundation only, so it can be unit-tested with a unity include.
+//  This used to be a pre-dispatch rewrite in the stdio host (ESBridgeCLI).
+//  Phase 2 of design-decisions/pipeline-unification.md moved it here, into
+//  the engine.
+//  Foundation only, so it can be unit-tested with a unity include.
 //
 
 #import <Foundation/Foundation.h>

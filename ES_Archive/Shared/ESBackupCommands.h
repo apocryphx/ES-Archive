@@ -10,13 +10,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// The Back Up… and Restore… commands, shared by both apps.
-///
-/// Each app used to carry its own copy — -[AppDelegate backUpDatabase:] and
-/// -[ESStdioAppDelegate backUp:] were identical apart from the selector name —
-/// and both already wrote through the shared ESBackupManager, so only the panel
-/// and alert presentation was duplicated. The app delegates keep their own
-/// selectors as thin forwarders, since the menus and status items target those.
+/// The Back Up… and Restore… commands: the panels and alerts around
+/// ESBackupManager. The app delegate keeps -backUp: and -restore: as thin
+/// forwarders, since the main menu and the status item target those.
 @interface ESBackupCommands : NSObject
 
 /// Save panel → ESBackupManager, then a completion or failure alert.

@@ -29,24 +29,4 @@
     }
 }
 
-- (void)es_relaunchApplication {
-    // Each copy of this logged under its own prefix; the class name keeps that
-    // context without needing a constant per pane.
-    NSString *who = NSStringFromClass(self.class);
-    NSURL *bundleURL = NSBundle.mainBundle.bundleURL;
-    NSWorkspaceOpenConfiguration *cfg = [NSWorkspaceOpenConfiguration configuration];
-    cfg.createsNewApplicationInstance = YES;
-    [[NSWorkspace sharedWorkspace] openApplicationAtURL:bundleURL
-                                          configuration:cfg
-                                      completionHandler:^(NSRunningApplication *app, NSError *err) {
-        if (err) {
-            NSLog(@"[%@] relaunch failed: %@", who, err);
-            return;
-        }
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [NSApp terminate:nil];
-        });
-    }];
-}
-
 @end

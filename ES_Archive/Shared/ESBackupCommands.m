@@ -24,7 +24,7 @@ static NSString * const kSampleArchiveExtension = @"esarchive";
 }
 
 + (void)presentBackupPanel {
-    // Both apps can be running as an Accessory (menu-bar only), where panels
+    // The app can be running as an Accessory (menu-bar only), where panels
     // open behind the frontmost app unless we activate first.
     [NSApp activateIgnoringOtherApps:YES];
 

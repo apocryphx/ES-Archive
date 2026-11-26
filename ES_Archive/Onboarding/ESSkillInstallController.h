@@ -23,8 +23,7 @@ NS_ASSUME_NONNULL_BEGIN
 ///
 /// The skills come from Resources/Skills/<name>/SKILL.md, staged from
 /// skills/claude by the "Bundle Claude skills" build phase, so an app build
-/// always carries the skill text matching its tool surface. Target-neutral:
-/// both apps bundle and offer the same suite.
+/// always carries the skill text matching its tool surface.
 @interface ESSkillInstallController : NSWindowController
 
 + (instancetype)shared;

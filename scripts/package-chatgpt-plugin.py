@@ -28,7 +28,7 @@ def main():
     if not executable.is_file() or not os.access(executable, os.X_OK):
         parser.error(f'App executable is unavailable: {executable}')
     if info['CFBundleExecutable'] != 'ES Archive MCP':
-        parser.error('Choose ES Archive MCP.app; the Server app does not serve STDIO')
+        parser.error('Choose ES Archive MCP.app')
     output = args.output.expanduser().absolute()
     if output.exists():
         parser.error(f'Output already exists: {output}')

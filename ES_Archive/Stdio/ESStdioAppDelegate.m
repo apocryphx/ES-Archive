@@ -16,7 +16,7 @@
 #import "ESStdioConnectController.h"
 #import "ESConnectHelper.h"
 #import "ESAppConfig.h"
-#import "ESStdioSettingsController.h"
+#import "ESApplicationSettingsController.h"
 #import "ESStdioPersonaController.h"
 #import "ESBackupCommands.h"
 #import "ESMenuBuilder.h"
@@ -46,12 +46,12 @@ static const NSTimeInterval kESGreetDelay = 2.0;
 
 @implementation ESStdioAppDelegate
 
-/// Apply the host's UI mode from ESAppConfig — the same preference the Server app
-/// and the settings pane use. Dock ⇒ Regular (Dock icon + main menu); Menu-bar ⇒
+/// Apply the host's UI mode from ESAppConfig — the preference the settings
+/// window edits. Dock ⇒ Regular (Dock icon + main menu); Menu-bar ⇒
 /// Accessory (status item only, no main menu). The two surfaces are mutually
 /// exclusive — see -applicationDidFinishLaunching. Applied once at launch — a mode
 /// change made in Settings takes effect on the next session (see
-/// ESStdioSettingsController).
+/// ESApplicationSettingsController).
 - (void)applyHostUIMode {
     [NSApp setActivationPolicy:([ESAppConfig activationMode] == ESActivationModeMenuBar)
         ? NSApplicationActivationPolicyAccessory
@@ -75,11 +75,10 @@ static const NSTimeInterval kESGreetDelay = 2.0;
                                              object:nil];
 
     // host ⟺ GUI. The instance that runs the engine in-process (won the election,
-    // or is standalone with no peer) is the one place FRCs and
-    // ESToolExecutedNotification fire against live data — so it, and only it, raises
-    // the GUI. Every relay stays a headless client of that host. This is the stdio
-    // analogue of the HTTP server: first access starts the server (with GUI), the
-    // rest connect. See design-decisions/uds-adaptation-from-template.md.
+    // or is standalone with no peer) is the one place FRCs fire against live
+    // data — so it, and only it, raises the GUI. Every relay stays a headless
+    // client of that host: first access starts the host (with GUI), the rest
+    // connect. See design-decisions/uds-adaptation-from-template.md.
     BOOL servesLocally = [ESEngine shared].servesLocally;
 
     if (servesLocally) {
@@ -179,8 +178,7 @@ static const NSTimeInterval kESGreetDelay = 2.0;
     // writes, and writes funnel through the one instance holding the engine.
     [ESTagJanitor runStartupSweepWithContext:[ESCoreDataStack shared].viewContext];
 
-    // Backfill vectors for embeddable memories that lack one — the same pass
-    // the HTTP Server app runs on launch (AppDelegate.m). Memories synced in
+    // Backfill vectors for embeddable memories that lack one. Memories synced in
     // from another device arrive without a vector, and only the engine host
     // can encode them; whichever instance ends up hosting (user-launched,
     // Claude-spawned, or promoted by re-election) does it here, so it can't
@@ -230,8 +228,7 @@ static const NSTimeInterval kESGreetDelay = 2.0;
     // through the responder chain to the delegate's -backUp: / -restore:, the very
     // handlers the Minimal-mode status item reaches. (Shift keeps them clear of ⌘B,
     // which is Bold in the field editor.) Close Window is the standard First-Responder
-    // -performClose: (⌘W), so it auto-disables when no window is key. The SF Symbols
-    // match the Server target's File menu.
+    // -performClose: (⌘W), so it auto-disables when no window is key.
     NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
     NSMenuItem *backUpItem = [fileMenu addItemWithTitle:@"Back Up…"
                                                  action:@selector(backUp:) keyEquivalent:@"b"];
@@ -277,10 +274,8 @@ static const NSTimeInterval kESGreetDelay = 2.0;
     // Registered as NSApp.helpMenu so macOS appends its standard help-search
     // field.
     //
-    // The app-help item goes first, per macOS convention and matching the Server
-    // target. -showHelp: does nothing in either app until a help book is
-    // registered (CFBundleHelpBookFolder / CFBundleHelpBookName); the item is
-    // here so both menus have the same shape when that lands.
+    // The app-help item goes first, per macOS convention. -showHelp: opens the
+    // help book registered through CFBundleHelpBookFolder / CFBundleHelpBookName.
     NSMenu *helpMenu = [[NSMenu alloc] initWithTitle:@"Help"];
     [helpMenu addItemWithTitle:[NSString stringWithFormat:@"%@ Help", appName]
                         action:@selector(showHelp:) keyEquivalent:@"?"];
@@ -302,7 +297,7 @@ static const NSTimeInterval kESGreetDelay = 2.0;
 }
 
 - (void)showSettings:(id)sender {
-    [ESStdioSettingsController showSettings];   // activates the app itself
+    [ESApplicationSettingsController showSettings];   // activates the app itself
 }
 
 - (void)showPersonas:(id)sender {
@@ -320,20 +315,17 @@ static const NSTimeInterval kESGreetDelay = 2.0;
     [[ESMemoryScopeWindowController shared] showWindow:sender];
 }
 
-/// Mirrors -[AppDelegate backUpDatabase:] in the Server target so both hosts
-/// produce identical archives.
 - (void)backUp:(id)sender {
     [ESBackupCommands presentBackupPanel];
 }
 
-/// Mirrors -[AppDelegate restoreDatabase:] in the Server target.
 - (void)restore:(id)sender {
     [ESBackupCommands presentRestorePanel];
 }
 
 /// Delete every vector and re-encode every entry's summary under the active
-/// embedder — the same engine call as archive_maintenance(reindexSummaries) and
-/// the Server target's Reindex Vectors. Asks first: it runs for minutes on a
+/// embedder — the same engine call as archive_maintenance(reindexSummaries).
+/// Asks first: it runs for minutes on a
 /// large archive and semantic search is incomplete until it finishes.
 - (void)reindexVectors:(id)sender {
     [NSApp activateIgnoringOtherApps:YES];

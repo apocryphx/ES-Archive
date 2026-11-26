@@ -12,23 +12,16 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface ESConnectHelper : NSObject
 
-// EVERYTHING HERE IS STDIO ONLY — ESStdioConnectController.
-//
-// It all builds its configuration from this app's own
-// executable path, which is only meaningful in the MCP target, where the
-// running binary IS the stdio server. The Server binary excludes the Stdio
-// sources, so a configuration generated against it points a client at a process
-// that never speaks JSON-RPC — a connection that fails silently. Call these ONLY
-// from ESStdioConnectController; the Server app's pane (ESHTTPConnectController)
-// builds an HTTP URL from the bound port instead.
+// Client configurations are built from this app's own executable path: the
+// running binary IS the stdio server.
 
 /// Builds the connector .mcpb, writes it to +appSupportFolder and hands it to
 /// Claude Desktop so the user gets the install prompt. Falls back to revealing
 /// the file in Finder if Claude Desktop is missing or refuses.
 + (void)connectToClaudeDesktopFromWindow:(nullable NSWindow *)window;
 
-// ── Shared with ESSkillInstallController (both targets) ──────────────────────
-// Everything below is target-neutral: it names Claude Desktop, not this binary.
+// ── Shared with ESSkillInstallController ─────────────────────────────────────
+// Everything below names Claude Desktop, not this binary.
 
 /// Claude Desktop, resolved by bundle identifier — never by file-type handler,
 /// because ChatGPT also claims .skill and Launch Services hands the default

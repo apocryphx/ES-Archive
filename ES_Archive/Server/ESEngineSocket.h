@@ -20,9 +20,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// The App Group both ES Archive bundles declare. Its container is the only
-/// filesystem namespace two sandboxed bundles can both reach, so the socket
-/// lives there. Both targets MUST use this exact identifier.
+/// The App Group the ES Archive bundle declares. Its container is a filesystem
+/// namespace every sandboxed instance of the app can reach, so the socket lives
+/// there. Host and relay MUST use this exact identifier.
 extern NSString * const ESEngineAppGroupIdentifier;
 
 /// Leaf filename of the rendezvous socket. Kept short on purpose: the App Group

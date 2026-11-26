@@ -10,15 +10,10 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// The parts of a macOS menu bar that carry no app-specific content, shared by
-/// both apps' -installMainMenu.
-///
-/// Once the Server app's menu moved off Main.storyboard the two implementations
-/// were 77% identical, and every identical line was boilerplate: the standard
-/// App menu wrapper, the whole Edit menu, and the Window menu tail. What differs
-/// stays with each app — the Server's View menu and Show Dashboard, the MCP
-/// app's Manage Personas and Connect items — and is passed in, so the shared
-/// code never has to know which app it is building for.
+/// The parts of a macOS menu bar that carry no app-specific content: the
+/// standard App menu wrapper, the whole Edit menu, and the Window menu tail.
+/// The app's own items (Settings, Manage Personas, Show Archive Scope) are
+/// passed in, so -installUserMainMenu reads as a list of what is specific.
 @interface ESMenuBuilder : NSObject
 
 /// About · separator · `items` · separator · Services · Hide/Hide Others/Show

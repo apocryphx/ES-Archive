@@ -12,11 +12,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// The UI Settings pane, shared by both apps. The view is built in code by
-/// -loadView — there is no NIB and no storyboard scene. Subclasses override
-/// -promptRelaunch to choose what an activation-mode change does (see
-/// ESStdioSettingsController, which applies to the next session instead of
-/// relaunching a piped host).
+/// The app-settings window: Dock vs Menu-bar mode, launch at login, and the
+/// iCloud sync status. Built in code by -loadView — there is no NIB and no
+/// storyboard. Backed by ESAppConfig.
 @interface ESApplicationSettingsController : NSViewController
 
 // Activation-mode radio pair (Dock / Menu-bar only)
@@ -30,14 +28,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Action
 @property (nonatomic, strong) NSButton *applyButton;
 
-/// Hook for subclasses: what an activation-mode change should do once -apply:
-/// has already persisted it. The base implementation offers a relaunch.
-- (void)promptRelaunch;
-
-/// Hook for subclasses: an extra section placed between the Startup checkboxes
-/// and the Apply button. Must size itself with Auto Layout. The base
-/// implementation returns nil (no extra section).
-- (nullable NSView *)accessoryView;
+/// Present the settings window (creating it once), bringing the app forward.
++ (void)showSettings;
 
 @end
 

@@ -7,16 +7,13 @@
 //
 //  In-process facade over the memory engine for the stdio MCP host.
 //
-//  The HTTP target (ES Archive Server) hosts the same engine behind
-//  GCDWebServer; this facade is the stdio target's equivalent of the
-//  transport layer in Server/MCPServer.m — same dispatch map, same
-//  main-thread funnel, same response envelopes — minus everything HTTP
-//  (ports, SSE sessions, JWT gates). Server/MCPServer.m is not compiled
-//  into this target.
+//  This is the one place JSON-RPC is dispatched: it owns the dispatch map,
+//  the main-thread funnel and the response envelopes, for this session's own
+//  stdio requests and for every peer relayed over the engine socket.
 //
-//  Identity: single persona. One immutable ESRequestScope is built at
-//  -start from +[CDMemory defaultAuthor] (the ESDefaultAuthor Info.plist
-//  key, "Claude" in this target) and threaded into every dispatch.
+//  Identity: this session's persona is one immutable ESRequestScope built from
+//  --author, falling back to +[CDMemory defaultAuthor] (the ESDefaultAuthor
+//  Info.plist key, "Claude"). Each relayed peer is dispatched under its own.
 //
 //  Role: the socket election (design-decisions/socket-election.md) decides
 //  whether this process HOSTS the engine or RELAYS to another host. The role is
@@ -55,8 +52,8 @@ extern NSNotificationName const ESEngineDidBecomeHostNotification;
 /// as host, or it is standalone with no peer to relay to. NO when it relays to
 /// another host. Valid only after -start; can flip NO → YES on a re-election
 /// (ESEngineDidBecomeHostNotification), never YES → NO. The stdio app shows its
-/// GUI iff this is YES, so the UI's FRCs and ESToolExecutedNotification are always
-/// co-located with the engine that fires them (see
+/// GUI iff this is YES, so the UI's FRCs are always co-located with the engine
+/// that feeds them (see
 /// design-decisions/uds-adaptation-from-template.md).
 @property (nonatomic, readonly) BOOL servesLocally;
 

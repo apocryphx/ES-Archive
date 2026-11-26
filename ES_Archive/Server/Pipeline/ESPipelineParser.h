@@ -8,8 +8,7 @@
 //  The archive_cli grammar, parsed engine-side.
 //
 //  `lfind --tag X | w2vgrep "…" | head 5` is the form every man page and
-//  skill file teaches, so it has to be accepted on every surface — stdio and
-//  HTTP alike. This parser turns that string into the stage array that
+//  skill file teaches, so the engine has to accept it. This parser turns that string into the stage array that
 //  ESPipelineExecute already takes ({name, positional?, flags?}), so there
 //  is exactly one grammar and no adapter. It moved here from the stdio
 //  host's ESBridgeCLI (see design-decisions/pipeline-unification.md); the

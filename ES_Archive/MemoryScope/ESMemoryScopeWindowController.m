@@ -311,9 +311,8 @@ static NSString * const kAllPersonasTitle = @"All (witness)";
 
 #pragma mark - Persona Picker
 
-// Every distinct author in the archive is a persona — including unbound ones
-// (e.g. a persona with records but no listening port), which portAuthorMap
-// would miss. Fetch straight from CDMemory.
+// Every distinct author in the archive is a persona. Fetch straight from
+// CDMemory.
 - (NSArray<NSString *> *)distinctArchiveAuthors {
     NSManagedObjectContext *ctx = [ESCoreDataStack shared].viewContext;
     NSFetchRequest *req = [NSFetchRequest fetchRequestWithEntityName:@"CDMemory"];

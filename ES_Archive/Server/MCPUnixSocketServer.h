@@ -7,14 +7,12 @@
 //
 //  Engine-agnostic UNIX-domain-socket listener for the MCP engine. Same
 //  JSON-RPC, newline-delimited framing (identical to the stdio transport), a
-//  local socket instead of a TCP port — MAS-safe (see ../../REDESIGN.md).
+//  local socket instead of a TCP port — MAS-safe.
 //
 //  The singleton is enforced by bind()-exclusivity: exactly one process binds
-//  the socket path. Used by TWO hosts, hence the handler block rather than a
-//  hardwired engine:
-//    * ES Archive Server  — handler forwards to MCPServer's dispatch.
-//    * ES Archive MCP      — when no server exists, the first stdio session binds
-//                           the socket and serves its peers from ESEngine.
+//  the socket path. The first stdio session to bind it hosts the engine and
+//  serves its peers from ESEngine; the handler block keeps this listener
+//  engine-agnostic, which is also what lets the tests drive it with a stub.
 //
 
 #import <Foundation/Foundation.h>

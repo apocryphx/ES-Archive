@@ -1,6 +1,6 @@
 //
 //  ToolsDispatcher MCPToolDispatcher.m
-//  MCPServer
+//  ES Archive
 //
 //  Created by Kolja Wawrowsky on 9/13/25.
 //
@@ -11,8 +11,6 @@
 #import "MCPToolDispatcher.h"
 #import "ESCoreDataStack.h"
 #import <objc/runtime.h>
-
-NSNotificationName const ESToolExecutedNotification = @"ESToolExecuted";
 
 @implementation MCPToolDispatcher
 
@@ -93,8 +91,8 @@ NSNotificationName const ESToolExecutedNotification = @"ESToolExecuted";
     // Get persistent store from ESCoreDataStack
     NSPersistentCloudKitContainer *store = [ESCoreDataStack shared].persistentContainer;
 
-    // Execute tool. The per-request scope (persona identity, derived from the
-    // listening port) is threaded in so the tool scopes its reads/mutations and
+    // Execute tool. The per-request scope (persona identity, declared by the
+    // connection) is threaded in so the tool scopes its reads/mutations and
     // stamps writes to the connecting persona's author.
     NSError *executionError = nil;
     NSDictionary *result = [toolClass executeWithArguments:arguments
@@ -103,39 +101,11 @@ NSNotificationName const ESToolExecutedNotification = @"ESToolExecuted";
                                                      error:&executionError];
 
     if (executionError) {
-        // Notify with an error shape so the dashboard log can render "✗ error".
-        NSDictionary *failureInfo = @{
-            @"tool"      : toolName,
-            @"arguments" : arguments ?: @{},
-            @"result"    : @{
-                @"status"  : @"error",
-                @"message" : executionError.localizedDescription ?: @"Unknown error",
-            },
-        };
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [[NSNotificationCenter defaultCenter] postNotificationName:ESToolExecutedNotification
-                                                                object:nil
-                                                              userInfo:failureInfo];
-        });
         if (error) {
             *error = executionError;
         }
         return @{};
     }
-
-    // Notify dashboard / activity log. The result and arguments are included
-    // so the log can render "[time] tool  \"arg\"  shape" without re-parsing
-    // the JSON envelope — see ViewController.m toolDidExecute:.
-    NSDictionary *successInfo = @{
-        @"tool"      : toolName,
-        @"arguments" : arguments ?: @{},
-        @"result"    : result    ?: @{},
-    };
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [[NSNotificationCenter defaultCenter] postNotificationName:ESToolExecutedNotification
-                                                            object:nil
-                                                          userInfo:successInfo];
-    });
 
     return @{@"content": @[
         @{

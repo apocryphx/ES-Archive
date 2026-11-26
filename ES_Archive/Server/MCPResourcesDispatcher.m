@@ -1,6 +1,6 @@
 //
 //  MCPResourcesDispatcher.m
-//  MCPServer
+//  ES Archive
 //
 //  Created by Kolja Wawrowsky on 9/13/25.
 //

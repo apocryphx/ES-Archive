@@ -29,9 +29,9 @@ NS_ASSUME_NONNULL_BEGIN
 // The ONE place author scoping is spelled. Every read/list/mutation/pipeline
 // path composes `scopePredicateForAuthor:` so a memory is reachable only under
 // its own persona. Centralize or it leaks: a scoped search beside an unscoped
-// discover is the classic bug. Matching is EXACT (`author == X`) — the
-// port→author table holds the one canonical spelling, so exact match is both
-// correct and index-friendly.
+// discover is the classic bug. Matching is EXACT (`author == X`) — each
+// client's configuration holds the one canonical spelling, so exact match is
+// both correct and index-friendly.
 
 /// Canonical persona scope predicate: `author == scopeAuthor`. A nil/empty
 /// scope returns a never-match predicate (fail-closed) — never an unscoped

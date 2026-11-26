@@ -1,6 +1,6 @@
 //
 //  ToolsDispatcher MCPToolDispatcher.h
-//  MCPServer
+//  ES Archive
 //
 //  Created by Kolja Wawrowsky on 9/13/25.
 //
@@ -15,17 +15,13 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Posted on main thread after each successful tool call.
-/// userInfo: @{@"tool": toolName}
-extern NSNotificationName const ESToolExecutedNotification;
-
 @protocol MCPTooling
 @required
 + (NSDictionary *)requestJSON;
 /// Execute the tool. `scope` carries the connecting persona's identity (see
 /// ESRequestScope): tools scope reads/mutations to `scope.author` and stamp
 /// writes through it. The MCP-facing argument schema is unchanged — identity is
-/// injected server-side from the listening port, never asserted by the caller.
+/// injected server-side from the connection, never asserted by the caller.
 + (NSDictionary * _Nullable)executeWithArguments:(NSDictionary *)arguments
                                   persistentStore:(NSPersistentCloudKitContainer *)store
                                             scope:(ESRequestScope *)scope

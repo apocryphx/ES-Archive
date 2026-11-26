@@ -198,10 +198,10 @@ id _Nullable ExecuteOnMainThread(id _Nullable (^block)(void)) {
         eventType = @"Export";
     }
     if (event.error) {
-        // CloudKit sync state is shown to the user by the System Pulse CloudKit
-        // dots, so we don't also surface sync errors as messages in the System
-        // Pulse log. Just log them for diagnosis — the local Core Data store
-        // works regardless of whether CloudKit is reachable.
+        // CloudKit sync state is shown to the user by the iCloud Sync dots in
+        // Settings (ESCloudKitStatusView), so sync errors are not also posted
+        // as store errors. Just log them for diagnosis — the local Core Data
+        // store works regardless of whether CloudKit is reachable.
         NSLog(@"CloudKit %@ event error: %@ userInfo=%@", eventType, event.error, event.error.userInfo);
         NSError *underlying = event.error.userInfo[NSUnderlyingErrorKey];
         if (underlying) {

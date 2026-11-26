@@ -10,22 +10,16 @@ ES Archive was known as **ES Memory** through version 3.3.3. The rename was a cl
 
 Read more about the technology and philosophy behind ES Archive on [alpharecursion.com](https://alpharecursion.com).
 
-## Two ways to run it
+## How it runs
 
-ES Archive is one engine that ships in two forms, built as two targets in this repository:
-
-- **ES Archive MCP** — a **stdio** server, and the recommended install. Any client that can launch a stdio MCP server spawns it directly: Claude Desktop, Claude Code, ChatGPT desktop, LM Studio, Codex. No localhost port, no network listener. Concurrent sessions — across all of those clients at once — **share one in-process engine** over a local UNIX-domain socket: the first to start hosts it, the rest relay, so N sessions cost one engine, not N (see [Architecture](#architecture)). Each session declares its persona at launch with `--author`, so Claude, ChatGPT, and a local model each write as themselves into the same archive.
-- **ES Archive Server** — the **HTTP** app. Hosts the same engine behind a hardened localhost web server for clients that speak MCP-over-HTTP or SSE (`curl`, a cloudflared tunnel, HTTP-only clients), with port-bound personas and per-port authentication. Use this when you need `/sse` or HTTP clients, or remote access.
-
-Both read and write the same kind of archive; each keeps its own local store.
+**ES Archive MCP** is a **stdio** server. Any client that can launch a stdio MCP server spawns it directly: Claude Desktop, Claude Code, ChatGPT desktop, LM Studio, Codex. No localhost port, no network listener. Concurrent sessions — across all of those clients at once — **share one in-process engine** over a local UNIX-domain socket: the first to start hosts it, the rest relay, so N sessions cost one engine, not N (see [Architecture](#architecture)). Each session declares its persona at launch with `--author`, so Claude, ChatGPT, and a local model each write as themselves into the same archive.
 
 ## Requirements
 
 - macOS 26 (Tahoe) or later
-- **ES Archive MCP:** any client that launches stdio MCP servers — tested with Claude Desktop, Claude Code, ChatGPT desktop, LM Studio, and Codex
-- **ES Archive Server:** any MCP-over-HTTP or SSE client
+- Any client that launches stdio MCP servers — tested with Claude Desktop, Claude Code, ChatGPT desktop, LM Studio, and Codex
 
-## Install (ES Archive MCP, recommended)
+## Install
 
 1. Install **ES Archive MCP** from the [Mac App Store](https://apps.apple.com/app/id6806891612).
 2. Connect the client(s) you use — see below. Each is a one-time step.
@@ -87,12 +81,11 @@ ES Archive MCP is distributed through the **Mac App Store**, sandboxed like ever
 
 ## Build from source
 
-The on-device embedder is a **git submodule**, and the two dependency projects are cloned **next to** the repository so other projects can share them:
+The on-device embedder is a **git submodule**, and the tokenizer project is cloned **next to** the repository so other projects can share it:
 
 ```sh
 git clone --recurse-submodules https://github.com/apocryphx/ES-Archive.git
 git clone https://github.com/apocryphx/ObjCTokenizer.git
-git clone https://github.com/apocryphx/GCDWebServer.git
 ```
 
 If you already have a clone without the submodule:
@@ -107,9 +100,8 @@ The embedder submodule pulls ~220 MB of model weights and tokenizer through **Gi
 |---|---|---|
 | [embeddinggemma-300m-qat-q4_0-coreml](https://huggingface.co/apocryphx/embeddinggemma-300m-qat-q4_0-coreml) | `ES_Archive/Embedders/embeddinggemma-300m-qat-q4_0-coreml` (submodule) | EmbeddingGemma Core ML package + tokenizer (Hugging Face, LFS) |
 | [ObjCTokenizer](https://github.com/apocryphx/ObjCTokenizer) | `../ObjCTokenizer` | HuggingFace-compatible tokenizer in Objective-C |
-| [GCDWebServer](https://github.com/apocryphx/GCDWebServer) | `../GCDWebServer` | Hardened localhost HTTP server for ES Archive Server |
 
-Open **`ES Archive.xcodeproj`** (it references both dependency projects as subprojects) and build the `ES Archive MCP` or `ES Archive Server` scheme. A build phase verifies the embedder model landed in the bundle and fails red if the submodule is missing.
+Open **`ES Archive.xcodeproj`** (it references the tokenizer project as a subproject) and build the `ES Archive MCP` scheme. A build phase verifies the embedder model landed in the bundle and fails red if the submodule is missing.
 
 To keep the submodule moving with the main repo on every pull, set once per clone:
 
@@ -143,7 +135,7 @@ The tools are the instrument; the **skills** are how an assistant learns to play
 
 They cover the same ground — when and what to store, how to research with `archive_cli` pipelines, how to curate tags and links, how to listen to the archive's shape — but they are not translations of each other. The Claude suite was written with Claude over a year of daily use; the Codex suite was written by Codex for itself, including a *visitor* skill for reading an archive that belongs to a different persona without curating it.
 
-The skills are versioned next to the code they describe so that a tool change and its skill change land in the same commit. Both apps bundle the Claude suite at build time and install it from the **Install Claude Skills…** card of the Connect window (Help ▸ Connect ES Archive…): each skill has a Read button to see its text and an Install button that hands it to Claude Desktop for confirmation and shows a checkmark once done. For a developer machine, `scripts/sync-skills.sh` copies the Claude suite to `~/.claude/skills` and packs `.skill` files for claude.ai, and copies the Codex suite to `~/.codex/skills`, where both Codex and ChatGPT desktop (Settings → Plugins → Skills) pick it up. See [`skills/README.md`](skills/README.md).
+The skills are versioned next to the code they describe so that a tool change and its skill change land in the same commit. The app bundles the Claude suite at build time and installs it from the **Install Claude Skills…** card of the Connect window (Help ▸ Connect ES Archive…): each skill has a Read button to see its text and an Install button that hands it to Claude Desktop for confirmation and shows a checkmark once done. For a developer machine, `scripts/sync-skills.sh` copies the Claude suite to `~/.claude/skills` and packs `.skill` files for claude.ai, and copies the Codex suite to `~/.codex/skills`, where both Codex and ChatGPT desktop (Settings → Plugins → Skills) pick it up. See [`skills/README.md`](skills/README.md).
 
 ## Storage and embeddings
 
@@ -151,34 +143,29 @@ Entries are stored locally in Core Data. Vector embeddings are computed on-devic
 
 ## Archive Scope
 
-Both apps include a visual layer that renders the Archive as a force-directed graph. Nodes are entries, edges are explicit links and similarity connections, color encodes access frequency. Each entry draws one similarity edge to its single nearest neighbor, and small clusters that would otherwise float free are bridged into the main body, so the graph reads as one connected whole rather than scattered fragments. A second tab shows tags as an Archimedean spiral, sized by frequency. The views update live as the Archive changes and as tools are called — you can watch new entries find their place, and see when sustained engagement with a topic produces a hub.
+The app includes a visual layer that renders the Archive as a force-directed graph. Nodes are entries, edges are explicit links and similarity connections, color encodes access frequency. Each entry draws one similarity edge to its single nearest neighbor, and small clusters that would otherwise float free are bridged into the main body, so the graph reads as one connected whole rather than scattered fragments. A second tab shows tags as an Archimedean spiral, sized by frequency. The views update live as the Archive changes and as tools are called — you can watch new entries find their place, and see when sustained engagement with a topic produces a hub.
 
 ## Personas
 
 An ES Archive persona is an author: a name that is stamped on everything a session writes and that scopes everything it reads. Several assistants can share one archive without seeing or overwriting each other's entries, and the tags, links, and Archive Scope graph stay one shared structure.
 
-The stdio **ES Archive MCP** scopes a persona **per connection**: each session declares its author with `--author` at launch. That is how Claude Desktop, ChatGPT, and LM Studio coexist on one machine — three clients, three personas, one engine, one archive. Its Settings pane lists the Archive's personas to **delete** or **merge** them (merge renames an author across all of its records, which is how you fold a misnamed persona into the right one).
-
-The HTTP **ES Archive Server** binds personas to **ports** instead: the port a request arrives on *is* its identity, so authorship is stamped from the channel rather than asserted by the client, and misattribution is structurally impossible. Personas are managed in **Settings → Personas** — every author already in the Archive is listed with its record count; from there you can assign a port to serve a persona, create a new one, rename or merge an author, or delete a persona along with its records. Each port can independently require a Cloudflare Access JWT, so a persona exposed over a [cloudflared](https://www.cloudflare.com/products/tunnel/) tunnel sits behind edge authentication while a local-only persona stays open. A read-only `GET /personas` directory lets a client discover which port serves which persona before connecting. Port-bound personas, persona creation, and per-port JWT stay exclusive to the Server app.
+ES Archive scopes a persona **per connection**: each session declares its author with `--author` at launch. That is how Claude Desktop, ChatGPT, and LM Studio coexist on one machine — three clients, three personas, one engine, one archive. Its Settings pane lists the Archive's personas to **delete** or **merge** them (merge renames an author across all of its records, which is how you fold a misnamed persona into the right one).
 
 ## Architecture
 
-The engine — the Core Data stack, the on-device embedder, vector search, and every MCP tool implementation — is shared by both targets. What differs is the transport:
-
-- **ES Archive MCP** speaks MCP as newline-delimited JSON-RPC over **stdio**, and N concurrent sessions — whichever clients spawned them — share **one** engine rather than N. The first session to start binds a UNIX-domain socket in the shared App Group container and hosts the engine in-process; every other session connects to that host, declares its `--author`, and **relays** its requests over the socket, never loading its own Core Data stack or embedder (≈30 MB per relay vs. ≈550 MB for the one host). The election is the `bind()` itself — kernel-arbitrated, no daemon, App-Store-safe (see [`design-decisions/socket-election.md`](design-decisions/socket-election.md)). The host also owns the single GUI; relays stay headless and exit when their host does, so nothing lingers. There is no HTTP listener anywhere in the target. Shutdown is stdin EOF or SIGTERM, draining cleanly before the store is saved.
-- **ES Archive Server** hosts the same engine behind a localhost HTTP server — [GCDWebServer](https://github.com/apocryphx/GCDWebServer) (a sibling dependency), hardened with security fixes documented in [CHANGES-2026-05-09.md](https://github.com/apocryphx/GCDWebServer/blob/main/GCDWebServer/CHANGES-2026-05-09.md) and [CHANGES-2026-04-25.md](https://github.com/apocryphx/GCDWebServer/blob/main/GCDWebServer/CHANGES-2026-04-25.md) — binding to `127.0.0.1` only, one listener per persona. It accepts no external connections; remote access, when wanted, is delegated to a cloudflared tunnel with per-port Cloudflare Access authentication.
+The engine is the Core Data stack, the on-device embedder, vector search, and every MCP tool implementation. It speaks MCP as newline-delimited JSON-RPC over **stdio**, and N concurrent sessions — whichever clients spawned them — share **one** engine rather than N. The first session to start binds a UNIX-domain socket in the shared App Group container and hosts the engine in-process; every other session connects to that host, declares its `--author`, and **relays** its requests over the socket, never loading its own Core Data stack or embedder (≈30 MB per relay vs. ≈550 MB for the one host). The election is the `bind()` itself — kernel-arbitrated, no daemon, App-Store-safe (see [`design-decisions/socket-election.md`](design-decisions/socket-election.md)). The host also owns the single GUI; relays stay headless and exit when their host does, so nothing lingers. There is no network listener anywhere in the app. Shutdown is stdin EOF or SIGTERM, draining cleanly before the store is saved.
 
 ES Archive ships through the Mac App Store only; [`packaging/`](packaging/) holds the App Review notes and the ChatGPT/Codex plugin.
 
 ## Why Objective-C
 
-ES Archive is written in Objective-C throughout — a deliberate choice, not a legacy constraint. Core Data, CloudKit, and GCDWebServer compose cleanly in Objective-C in ways that Swift's strict type system makes awkward; the dynamic dispatch model fits a server that routes heterogeneous MCP tool calls at runtime. The codebase has no Swift dependencies and no bridging headers.
+ES Archive is written in Objective-C throughout — a deliberate choice, not a legacy constraint. Core Data and CloudKit compose cleanly in Objective-C in ways that Swift's strict type system makes awkward; the dynamic dispatch model fits a server that routes heterogeneous MCP tool calls at runtime. The codebase has no Swift dependencies and no bridging headers.
 
 The practical consequence: the contributor surface is small by design. This is not a project looking for pull requests. It is a working instrument, published so that developers who want to understand the architecture can read it.
 
 ## Status
 
-ES Archive has been in active development for over a year (as ES Memory until August 2026), used by its author daily and built in collaboration with Claude across many sessions. It is released publicly as part of the [alpharecursion](https://alpharecursion.com) research program. The current release is **3.3.14** for both ES Archive MCP (stdio) and ES Archive Server (HTTP); ES Archive MCP is [on the Mac App Store](https://apps.apple.com/app/id6806891612), approved September 22, 2026. The tool API listed above is stable; new tools may be added but existing ones will not be removed without notice.
+ES Archive has been in active development for over a year (as ES Memory until August 2026), used by its author daily and built in collaboration with Claude across many sessions. It is released publicly as part of the [alpharecursion](https://alpharecursion.com) research program. The current release is **3.3.14**; ES Archive MCP is [on the Mac App Store](https://apps.apple.com/app/id6806891612), approved September 22, 2026. The tool API listed above is stable; new tools may be added but existing ones will not be removed without notice.
 
 ## Support
 
@@ -186,7 +173,7 @@ Questions, bug reports and feature requests go to the [Issues page](https://gith
 
 ## License
 
-MIT. See [LICENSE](LICENSE) for full text. The [GCDWebServer](https://github.com/apocryphx/GCDWebServer) dependency retains its original BSD 3-Clause license; see [its README](https://github.com/apocryphx/GCDWebServer#license).
+MIT. See [LICENSE](LICENSE) for full text.
 
 ## Author
 

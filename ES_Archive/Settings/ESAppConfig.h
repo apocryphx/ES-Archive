@@ -6,8 +6,7 @@
 //  Licensed under the MIT License. See LICENSE file in the project root.
 //
 //  Centralized access to app-level preferences: activation mode,
-//  launch-at-login, and whether the dashboard opens on launch.
-//  Mirrors the ESServerConfig pattern.
+//  launch-at-login, and the show-main-window-at-launch flag.
 //
 
 #import <Foundation/Foundation.h>

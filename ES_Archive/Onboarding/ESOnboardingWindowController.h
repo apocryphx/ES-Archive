@@ -7,18 +7,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// The Connect window's shared shell: title, blurb and the "Show at next
-/// startup" footer — everything true of both apps.
+/// The Connect window's shell: title, blurb and the "Show at next startup"
+/// footer.
 ///
-/// ABSTRACT in practice. Each app opens its own subclass, and which one it opens
-/// is settled by target membership rather than a runtime check:
-/// ESStdioConnectController (MCP app) offers the Claude Desktop connector and an
-/// stdio mcp.json; ESHTTPConnectController (Server app) offers an HTTP mcp.json
-/// with a persona picker. The split exists because the two apps are reached in
-/// fundamentally different ways — the MCP binary IS the stdio server, while the
-/// Server binary excludes the Stdio sources and is reached over localhost HTTP.
-/// Handing either app the other's configuration produces a client that connects
-/// to nothing, which is what the Server app did before this split.
+/// ABSTRACT in practice: ESStdioConnectController is the one subclass, and
+/// supplies the sections (the Claude Desktop connector, ChatGPT setup, and an
+/// mcp.json for other stdio hosts).
 ///
 /// Subclasses add their sections through -addSectionsToStack:, building controls
 /// with the factories below.
@@ -55,14 +49,13 @@ NS_ASSUME_NONNULL_BEGIN
                 accentColor:(NSColor *)accentColor
                contentViews:(NSArray<NSView *> *)contentViews;
 
-/// The "Install Claude Skills" card, shared by both apps: a short pitch and a
+/// The "Install Claude Skills" card: a short pitch and a
 /// button that opens ESSkillInstallController. Subclasses add it where it
 /// reads best in their section order.
 - (NSView *)skillsCard;
 
 /// A read-only monospaced box for a configuration snippet. The text view is
-/// held in -jsonTextView so a subclass can re-render it (the HTTP pane rewrites
-/// its JSON when the persona changes).
+/// held in -jsonTextView so a subclass can re-render it.
 - (NSScrollView *)jsonBoxWithString:(NSString *)json;
 @property (weak, nullable) NSTextView *jsonTextView;
 

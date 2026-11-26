@@ -9,8 +9,7 @@
 //  count, Archive Scope, the backup/restore flows, and Quit. In Minimal
 //  (menu-bar) mode this item is the only always-present surface — no Dock
 //  icon, no visible app menu — so it carries Quit as the sole shut-down
-//  affordance. No Dashboard — System Pulse is the HTTP server's cockpit
-//  (port status, listener log) and lives in the Server target.
+//  affordance.
 //
 
 #import <Cocoa/Cocoa.h>

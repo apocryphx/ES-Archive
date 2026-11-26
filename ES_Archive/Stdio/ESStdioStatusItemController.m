@@ -8,7 +8,7 @@
 
 #import "ESStdioStatusItemController.h"
 #import "ESStdioAppDelegate.h"   // Back Up / Restore / Show Archive Scope selectors
-#import "ESStdioSettingsController.h"
+#import "ESApplicationSettingsController.h"
 #import "ESCoreDataStack.h"
 #import "ESOnboardingWindowController.h"
 
@@ -61,8 +61,7 @@
     // Show Archive Scope / Back Up / Restore are the app delegate's commands. The
     // Full-mode main menu reaches them via First Responder, but a background status
     // item has no key-window responder chain, so nil-target items would validate to
-    // disabled — target the delegate explicitly instead, the same way the HTTP app's
-    // ESMenuBarController forwards to its app delegate. The ⇧⌘B / ⇧⌘R accelerators
+    // disabled — target the delegate explicitly instead. The ⇧⌘B / ⇧⌘R accelerators
     // fire only while this menu is open; a menu-bar-only host has no main menu to
     // catch them globally.
     id delegate = NSApp.delegate;
@@ -136,14 +135,14 @@
 // actions below live here, since only this menu offers them.
 
 // Accessory (LSUIElement) apps open behind the frontmost app unless activated
-// first — same pattern the HTTP app's ESMenuBarController uses.
+// first.
 - (void)showConfigure:(id)sender {
     [NSApp activateIgnoringOtherApps:YES];
     [ESOnboardingWindowController show];
 }
 
 - (void)showSettings:(id)sender {
-    [ESStdioSettingsController showSettings];   // activates the app itself
+    [ESApplicationSettingsController showSettings];   // activates the app itself
 }
 
 /// Refresh the live memory count each time the menu opens.
@@ -163,8 +162,6 @@
 }
 
 - (NSImage *)statusImage {
-    // Same symbol as the HTTP app's menu bar item, so both hosts read as
-    // one product.
     NSImage *img = [NSImage imageWithSystemSymbolName:@"brain.head.profile"
                              accessibilityDescription:@"ES Archive MCP"];
     return img ?: [NSImage imageNamed:NSImageNameStatusAvailable];

@@ -1,6 +1,6 @@
 //
 //  MCPLoggingDispatcher.h
-//  MCPServer
+//  ES Archive
 //
 //  Created by Kolja Wawrowsky on 9/13/25.
 //
@@ -8,7 +8,7 @@
 //  Licensed under the MIT License. See LICENSE file in the project root.
 //
 
-#import "MCPServer.h"
+#import "MCPDispatchProtocol.h"
 
 
 NS_ASSUME_NONNULL_BEGIN

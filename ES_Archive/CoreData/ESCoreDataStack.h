@@ -14,8 +14,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 /// Posted when the persistent store fails to load. `userInfo[@"message"]`
-/// is a human-readable NSString describing the failure (suitable for the
-/// System Pulse log pane).
+/// is a human-readable NSString describing the failure. Nothing observes it
+/// at present; it is the hook for surfacing store failures in the UI.
 extern NSNotificationName const ESCoreDataStackErrorNotification;
 
 /// Runs a block synchronously on the main thread and returns its result.

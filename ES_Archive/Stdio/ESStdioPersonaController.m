@@ -28,9 +28,9 @@ static NSString * const kColCount  = @"count";   // records a delete/merge would
 
 #pragma mark - Author list
 
-/// Every distinct, non-empty author currently stamped on a memory. Unlike the
-/// HTTP pane there is no declared-authors list or port map to fold in — a
-/// persona over the socket exists exactly as long as it has records.
+/// Every distinct, non-empty author currently stamped on a memory. There is no
+/// declared-authors list to fold in — a persona exists exactly as long as it
+/// has records.
 - (NSArray<NSString *> *)distinctArchiveAuthors {
     NSManagedObjectContext *ctx = [ESCoreDataStack shared].viewContext;
     NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:@"CDMemory"];

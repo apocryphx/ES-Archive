@@ -16,9 +16,8 @@ static NSString * const kDefaultsShowMainWindowAtLaunch = @"ESShowMainWindowAtLa
 
 + (void)initialize {
     if (self == [ESAppConfig class]) {
-        // Default values preserve the app's current behavior: Dock app with
-        // the dashboard open on launch. Launch-at-login state is owned by
-        // SMAppService, not NSUserDefaults.
+        // Default values preserve the app's current behavior: Dock app.
+        // Launch-at-login state is owned by SMAppService, not NSUserDefaults.
         [[NSUserDefaults standardUserDefaults] registerDefaults:@{
             kDefaultsActivationMode        : @(ESActivationModeDock),
             kDefaultsShowMainWindowAtLaunch : @YES,

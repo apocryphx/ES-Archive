@@ -12,7 +12,6 @@
 #import "ESCoreDataStack.h"
 #import "ESVectorEngine.h"
 #import "ESVectorSearchResult.h"
-#import "ESServerConfig.h"
 #import "CDMemory.h"
 #import "CDVector.h"
 #import "CDLink.h"
@@ -84,8 +83,7 @@ static const CGFloat    kAlphaNudgeLinkChange   = 0.2;
         _nodeMap = [NSMutableDictionary dictionary];
         // Default to the first persona alphabetically — one mind at a time, the
         // boundary-respecting view. The picker can switch to another persona or to
-        // All (witness). No port→author lookup: the stdio/UDS host has no HTTP port
-        // map, and "first persona" is all the initial scope needs.
+        // All (witness). "First persona" is all the initial scope needs.
         _selectedPersona = [self firstArchivePersona];
         [self setupFRCs];
     }

@@ -11,26 +11,18 @@
 #import "ESApplicationSettingsController.h"
 #import "ESAppConfig.h"
 #import "NSViewController+ESUIHelpers.h"
+#import "ESCloudKitStatusView.h"
 
 @implementation ESApplicationSettingsController
 
 #pragma mark - View
 
-/// Build the pane in code — promoted here from ESStdioSettingsController so both
-/// apps share one implementation. It used to come from a storyboard scene in the
-/// Server app and from code in the MCP app, and that asymmetry is exactly where
-/// the July 27 empty-Settings-pane bug lived: the merge carried a stripped scene
-/// through without a conflict, the class compiled, the outlets were nil, and
-/// nothing anywhere reported an error.
+/// Build the pane in code; there is no NIB and no storyboard. Auto Layout
+/// throughout: the window is sized from the view's -fittingSize, which the width
+/// constraint and the bottom anchor below make resolve.
 ///
-/// Auto Layout rather than the fixed frames the stdio version used: the Server
-/// app hosts this in ESSettingsTabViewController, which sizes the window to each
-/// pane's -fittingSize, and a fixed-frame view reports zero. The width constraint
-/// and the bottom anchor are what make that size resolve — same pattern as the
-/// sibling Personas and Ports panes.
-///
-/// -configUI (below) sets every title, target and action, so this only creates
-/// and places the controls.
+/// -configUI sets every title, target and action, so this only creates and
+/// places the controls.
 - (void)loadView {
     self.title = @"UI Settings";
 
@@ -60,14 +52,15 @@
         [root addSubview:v];
     }
 
-    // A subclass's extra section, if any, sits between the last checkbox and
-    // Apply; the button hangs off whichever of the two is lowest.
-    NSView *accessory = [self accessoryView];
-    NSView *lastSection = self.showMainWindowCheckbox;
-    if (accessory) {
-        accessory.translatesAutoresizingMaskIntoConstraints = NO;
-        [root addSubview:accessory];
-        lastSection = accessory;
+    // iCloud sync status: three dots for Link, Import and Export. Meaningful
+    // here because Settings is only ever raised by the elected host, which owns
+    // the persistent container whose CloudKit events the dots follow.
+    NSTextField *syncHeader = [NSTextField labelWithString:@"iCloud Sync"];
+    syncHeader.font = [NSFont boldSystemFontOfSize:13];
+    NSView *syncStatus = [[ESCloudKitStatusView alloc] init];
+    for (NSView *v in @[syncHeader, syncStatus]) {
+        v.translatesAutoresizingMaskIntoConstraints = NO;
+        [root addSubview:v];
     }
 
     CGFloat m = 20;
@@ -105,23 +98,18 @@
         [self.showMainWindowCheckbox.topAnchor constraintEqualToAnchor:self.launchAtLoginCheckbox.bottomAnchor constant:6],
         [self.showMainWindowCheckbox.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:m],
 
-        [self.applyButton.topAnchor constraintEqualToAnchor:lastSection.bottomAnchor constant:20],
+        [syncHeader.topAnchor constraintEqualToAnchor:self.showMainWindowCheckbox.bottomAnchor constant:18],
+        [syncHeader.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:m],
+        [syncHeader.trailingAnchor constraintLessThanOrEqualToAnchor:root.trailingAnchor constant:-m],
+
+        [syncStatus.topAnchor constraintEqualToAnchor:syncHeader.bottomAnchor constant:8],
+        [syncStatus.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:m],
+
+        [self.applyButton.topAnchor constraintEqualToAnchor:syncStatus.bottomAnchor constant:20],
         [self.applyButton.trailingAnchor constraintEqualToAnchor:root.trailingAnchor constant:-m],
     ]];
 
-    if (accessory) {
-        [NSLayoutConstraint activateConstraints:@[
-            [accessory.topAnchor constraintEqualToAnchor:self.showMainWindowCheckbox.bottomAnchor constant:18],
-            [accessory.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:m],
-            [accessory.trailingAnchor constraintLessThanOrEqualToAnchor:root.trailingAnchor constant:-m],
-        ]];
-    }
-
     self.view = root;
-}
-
-- (nullable NSView *)accessoryView {
-    return nil;
 }
 
 #pragma mark - Lifecycle
@@ -232,35 +220,46 @@
     [[NSUserDefaults standardUserDefaults] synchronize];
     [self updateApplyEnabled];
 
-    // Activation mode change requires a relaunch — setActivationPolicy: mid-flight
-    // is unreliable.
     if (newMode != oldMode) {
-        [self promptRelaunch];
+        [self announceAppliedNextSession];
     }
 }
 
-#pragma mark - Relaunch
+#pragma mark - Activation mode
 
-- (void)promptRelaunch {
+/// An activation-mode change takes effect on the next session. The new mode is
+/// already persisted; we do NOT relaunch, because a host spawned by an MCP client
+/// is a piped process and relaunching it would sever that session. The next
+/// spawned host reads the new mode; the current one keeps its present mode.
+- (void)announceAppliedNextSession {
     NSAlert *a = [[NSAlert alloc] init];
-    a.messageText     = @"Relaunch required";
-    a.informativeText = @"The activation-mode change will take effect after ES Archive relaunches.";
-    [a addButtonWithTitle:@"Quit & Reopen"];
-    [a addButtonWithTitle:@"Later"];
-
-    NSWindow *parent = self.view.window;
-    void (^handle)(NSModalResponse) = ^(NSModalResponse resp) {
-        if (resp == NSAlertFirstButtonReturn) {
-            [self es_relaunchApplication];
-        }
-    };
-    if (parent) {
-        [a beginSheetModalForWindow:parent completionHandler:handle];
+    a.messageText     = @"Applied to the next session";
+    a.informativeText = @"The Dock / Menu-bar change is saved and takes effect for the next "
+                        @"ES Archive session. The current window keeps its present mode.";
+    [a addButtonWithTitle:@"OK"];
+    if (self.view.window) {
+        [a beginSheetModalForWindow:self.view.window completionHandler:nil];
     } else {
-        handle([a runModal]);
+        [a runModal];
     }
 }
 
-#pragma mark - Helpers
+#pragma mark - Presentation
+
++ (void)showSettings {
+    static NSWindowController *wc;
+    if (!wc) {
+        ESApplicationSettingsController *vc = [[ESApplicationSettingsController alloc] init];
+        NSWindow *win = [NSWindow windowWithContentViewController:vc];
+        win.title = @"ES Archive Settings";
+        win.styleMask = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
+        win.releasedWhenClosed = NO;
+        [win center];
+        wc = [[NSWindowController alloc] initWithWindow:win];
+    }
+    // Accessory (Minimal) apps open panels behind the frontmost app unless activated.
+    [NSApp activateIgnoringOtherApps:YES];
+    [wc showWindow:nil];   // -viewWillAppear reloads from ESAppConfig on each show
+}
 
 @end
