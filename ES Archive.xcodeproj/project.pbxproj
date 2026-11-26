@@ -17,16 +17,6 @@
 		15AE1F0630450006000000B4 /* help/ES Archive MCP.help in Resources */ = {isa = PBXBuildFile; fileRef = 15AE1F0530450005000000B4 /* help/ES Archive MCP.help */; };
 /* End PBXBuildFile section */
 
-/* Begin PBXContainerItemProxy section */
-		1536B4C1307D9FB400BCB0D1 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 1536B4BB307D9FB300BCB0D1 /* ObjCTokenizer.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 156BDE8A2FAEF88B0094C95C;
-			remoteInfo = ObjCTokenizer;
-		};
-/* End PBXContainerItemProxy section */
-
 /* Begin PBXCopyFilesBuildPhase section */
 		151E6E402F9C15DE00369DC2 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
@@ -173,7 +163,6 @@
 		1536B4BC307D9FB300BCB0D1 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				1536B4C2307D9FB400BCB0D1 /* ObjCTokenizer.framework */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -340,16 +329,6 @@
 			);
 		};
 /* End PBXProject section */
-
-/* Begin PBXReferenceProxy section */
-		1536B4C2307D9FB400BCB0D1 /* ObjCTokenizer.framework */ = {
-			isa = PBXReferenceProxy;
-			fileType = wrapper.framework;
-			path = ObjCTokenizer.framework;
-			remoteRef = 1536B4C1307D9FB400BCB0D1 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-/* End PBXReferenceProxy section */
 
 /* Begin PBXResourcesBuildPhase section */
 		153E91802FFF49CE00108E93 /* Resources */ = {
