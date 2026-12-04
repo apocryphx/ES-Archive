@@ -1,8 +1,7 @@
 ---
 name: es-archive-toml
 description: >
-  How to store and retrieve structured records in ES Archive (formerly ES
-  Memory) using TOML format, via archive_store, archive_update, and grep.
+  How to store and retrieve structured records in ES Archive using TOML, via archive_store, archive_update, and grep.
   Use this skill when storing typed records with queryable fields: task
   states, project snapshots, schema definitions, configuration records. Also
   use when reading an entry whose body contains TOML and updating it without
@@ -56,7 +55,7 @@ lists, step sequences). Use `field = ["a", "b", "c"]` for simple value arrays.
 
 The summary is embedded and returned in search; the body is what grep reads. For a record, keep the two jobs separate:
 
-- The **summary** describes what the record is and what it is for: "TOML project state snapshot for Lucinara: task list with state, energy, and blocking fields." Stable across updates.
+- The **summary** describes what the record is and what it is for: "TOML project state snapshot for Atlas: task list with state, energy, and blocking fields." Stable across updates.
 - The **body** carries the current field values. That is where state lives and where grep looks.
 
 Do not restate current field values in the summary. They change on every in-place update, and a body replace without a fresh summary retains the old one (the response flags it as possibly stale), so a summary full of values is a summary that is wrong by the second update. If a dated status line belongs in the summary, update the summary in the same `archive_update` call that changes the body.
@@ -83,7 +82,7 @@ Consistency across records enables cross-record grep queries.
 ```toml
 state = "blocked | ready | in_progress | done"
 energy = "analytical | creative | relaxed | any"
-task_type = "code | writing | drawing | exploration | review | design | app_store | content"
+task_type = "code | writing | design | research | review | admin"
 blocked_by = "title of blocking task"
 project = "project name"
 notes = "free text"
@@ -104,7 +103,7 @@ double quotes inside the pattern need no escaping (the escaped form
 
 ```
 grep 'state = "ready"'            # all records with a ready task
-grep 'project = "Lucinara"'       # all Lucinara records
+grep 'project = "Atlas"'          # all Atlas records
 grep 'energy = "relaxed"'         # tasks for relaxed mode
 grep 'state = "blocked"'          # what is currently blocked
 grep 'for_type = "task"'          # the task schema definition
@@ -118,7 +117,7 @@ The pipeline `grep` returns the *records* that match. To see the matching
 use the direct tool `archive_grep` with the same pattern and `context_lines`
 set to cover the `[[tasks]]` block; pass `title` to drill into one record.
 
-Scope by project when records multiply: `lfind --tag "Lucinara" | grep 'state = "ready"'`.
+Scope by project when records multiply: `lfind --tag "Atlas" | grep 'state = "ready"'`.
 Tag records with the project tag at store time so this scoping works.
 
 ## Record types that use TOML
@@ -180,27 +179,27 @@ narrative of how it changed matters.
 ## Example: project state snapshot
 
 ```toml
-project = "Lucinara"
+project = "Atlas"
 updated = "2026-06-02"
 format = "toml"
 
 [[tasks]]
-title = "iPhone undo/redo buttons"
+title = "Export to PDF"
 state = "ready"
 task_type = "code"
 energy = "analytical"
-notes = "Buttons not visible on iPhone, need explicit UI addition"
+notes = "Page breaks split tables; paginate by row"
 
 [[tasks]]
-title = "App Store screenshots"
+title = "Release notes"
 state = "blocked"
-task_type = "design"
-blocked_by = "coffee cup drawing, ice cream cone drawing"
-notes = "Five screens. Ferrari pair available. Cat drawing available."
+task_type = "writing"
+blocked_by = "Export to PDF"
+notes = "Lead with export; mention the sync fixes"
 ```
 
 Query this record:
 ```
 grep 'state = "ready"'          # surfaces this record; archive_grep shows which task
-grep 'project = "Lucinara"'     # surfaces all Lucinara structured records
+grep 'project = "Atlas"'        # surfaces all Atlas structured records
 ```

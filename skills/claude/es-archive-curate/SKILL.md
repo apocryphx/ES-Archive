@@ -1,8 +1,7 @@
 ---
 name: es-archive-curate
 description: >
-  How to build and maintain curated collections in ES Archive (formerly ES
-  Memory) using tags, via archive_tags, archive_tag, and the tag/untag
+  How to build and maintain curated collections in ES Archive using tags, via archive_tags, archive_tag, and the tag/untag
   pipeline stages in archive_cli. Trigger when the user asks to "collect all
   memories about X", "tag these entries", "create a collection for project
   Y", "make a subset", or when organizing entries into a permanent set. Also
@@ -17,7 +16,7 @@ Vocabulary: an **entry** is a stored item; a **tag** is a curated handle over en
 
 ## What a tag is
 
-A tag is a curated, deliberate handle. There is no auto-tagging anywhere. Every tag exists because some Claude explicitly created it. Tags are not search shortcuts; they are authored gestures. Use `grep` for substring retrieval; use `lfind --tag` only for handles you or a previous Claude deliberately authored.
+A tag is a curated, deliberate handle. Nothing tags automatically: every tag exists because someone, a Claude or the user, chose to create it. Tags are not search shortcuts; they are authored gestures. Use `grep` for substring retrieval; use `lfind --tag` only for handles someone deliberately authored.
 
 Tag creation is a small rite: provision the tag, attach entries, use, eventually retire.
 
@@ -35,21 +34,21 @@ When building a permanent curated collection, do not grep directly into it. Stag
 
 ```
 # Stage first
-archive_tags(mode=create, name="illucida-staging", kind=session, expiresAt="+2h")
-grep "Illucida" --title | tag "illucida-staging"
+archive_tags(mode=create, name="atlas-staging", kind=session, expiresAt="+2h")
+grep "Atlas" --title | tag "atlas-staging"
 
 # Review: sort oldest reveals chronological gaps
-lfind --tag "illucida-staging" | sort oldest
+lfind --tag "atlas-staging" | sort oldest
 
 # Clean collateral in staging (safe, temporary)
-grep "unwanted title" --title | untag "illucida-staging"
+grep "unwanted title" --title | untag "atlas-staging"
 
 # Verify count before committing
-lfind --tag "illucida-staging" | wc
+lfind --tag "atlas-staging" | wc
 
 # Transfer clean population atomically to permanent tag
-archive_tags(mode=create, name="Illucida", kind=project)
-lfind --tag "illucida-staging" | tag "Illucida" | head 5   # tag passes the population through; head confirms what landed
+archive_tags(mode=create, name="Atlas", kind=project)
+lfind --tag "atlas-staging" | tag "Atlas" | head 5   # tag passes the population through; head confirms what landed
 
 # Staging expires automatically: no cleanup needed
 ```
@@ -94,9 +93,9 @@ Create tags with optional `expiresAt` (ISO-8601 or relative: `"+30 days"`, `"+2h
 When a pipeline produces a useful intermediate set you'll want to revisit or refine (not a permanent collection), materialize it with a short-lived tag:
 
 ```
-archive_tags(mode=create, name="score-calibration", kind=research, expiresAt="+30 days")
-discover --mode forgotten | w2vgrep "score scaling and anisotropy" | tag "score-calibration"
-lfind --tag "score-calibration" | sort popular | head 10   # iterate cheaply
+archive_tags(mode=create, name="onboarding-research", kind=research, expiresAt="+30 days")
+discover --mode forgotten | w2vgrep "where new users get stuck during onboarding" | tag "onboarding-research"
+lfind --tag "onboarding-research" | sort popular | head 10   # iterate cheaply
 ```
 
 ## Reviewing a collection

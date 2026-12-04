@@ -1,7 +1,7 @@
 ---
 name: es-archive-research
 description: >
-  How to research the ES Archive (formerly ES Memory) with archive_cli
+  How to research ES Archive with archive_cli
   pipelines, archive_read, archive_grep, and archive_timeline. Trigger when a
   topic feels familiar, when the user references something from a prior
   session ("do you remember", "what did we discuss", "find the memory about
@@ -22,7 +22,7 @@ Vocabulary: **the Archive** is the store you are searching; an **entry** is what
 
 When a topic feels familiar, search. Do not rely on what seems to be in training: the Archive contains what actually happened in prior sessions, and earlier scribes have almost certainly passed here before you. A proper noun in the question almost always warrants a search.
 
-Do not announce the search. Research, then respond as if informed.
+Don't narrate the search. Research, then answer as someone informed.
 
 ## Choosing the right axis
 
@@ -67,13 +67,13 @@ When a research session involves multiple pipelines (different axes, different e
 archive_tags(mode=create, name="research-session", kind=session, expiresAt="+2h")
 
 # First pass: semantic
-w2vgrep "cross-surface context layer for Claude" | head 5 | tag "research-session"
+w2vgrep "how the sync layer resolves editing conflicts" | head 5 | tag "research-session"
 
 # Read what you have, then continue with a different axis
-grep "Illucida" --title | tag "research-session"
+grep "Atlas" --title | tag "research-session"
 
 # Different entry point: buried signal
-discover --mode forgotten | w2vgrep "cognitive workspace design" | head 5 | tag "research-session"
+discover --mode forgotten | w2vgrep "offline-first design for the editor" | head 5 | tag "research-session"
 
 # Review the full accumulated set
 lfind --tag "research-session" | sort oldest | cat
@@ -94,7 +94,7 @@ If a pipeline returns unsatisfying results, that is information about the pipeli
 - **Vary the axis.** Replace `w2vgrep` with `grep` at the same position, or vice versa.
 - **Broaden the phrase.** Remove specificity; let the vector find the region.
 - **Switch entry points.** `discover --mode forgotten` surfaces what recency buries.
-- **Use the threshold as a quality dial, not a guess.** `--threshold` lives on the same scale as the `score` field in results: read a score you liked, pass that number, get results at that quality or better. Try `--threshold 0.4` before concluding there's no match; on the EmbeddingGemma scale a solid concept match lands around 0.48 to 0.60, so anything above that is already strict, and below about 0.45 the filter is into the noise floor.
+- **Use the threshold as a quality dial, not a guess.** `--threshold` is on the same scale as the `score` field in results: read a score you liked, pass that number, get results at that quality or better. A solid concept match lands around 0.48–0.60, so a threshold above 0.6 is strict. Before concluding there is no match, widen to `--threshold 0.4`, which takes in the broadly related band; below about 0.35 is noise.
 
 Be persistent. Be creative. The Archive contains what you are looking for more often than a first pipeline suggests.
 

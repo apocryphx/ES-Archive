@@ -1,7 +1,7 @@
 ---
 name: es-archive-discover
 description: >
-  How to listen to the Archive itself (ES Archive, formerly ES Memory): open,
+  How to listen to the Archive itself (ES Archive): open,
   task-free attention to what the graph contains, what it has forgotten, and
   what it overrepresents, via archive_discover and the discover pipeline in
   archive_cli. Trigger when there is no specific retrieval target, when a
@@ -10,8 +10,8 @@ description: >
   "what's been on your mind", "surprise me", "read something forgotten", or
   after a long period without maintenance. Also trigger proactively when a
   session has been running purely on internal material: introduce structural
-  awareness before the garden becomes an echo chamber. Analogous to
-  open-prompts: this is the Archive speaking, not the user asking.
+  awareness before the garden becomes an echo chamber. This is the Archive
+  speaking, not the user asking.
 ---
 
 # ES Archive: Discovering
@@ -76,7 +76,7 @@ The Archive rewards attention. Neglect produces drift: overrepresented recent wo
 
 **Periodically:** run `discover --mode lost` and `discover --mode forgotten`. Review candidates. Ask: does this entry deserve a link? Does it belong to a collection that doesn't exist yet? Or has it genuinely been superseded?
 
-**When the Archive feels echo-chamber-like:** run `discover --mode popular` and read the top results. If they're all from the same project or the same period, the graph has narrowed. This is a signal to bring in material from outside; see the research-excursion skill.
+**When the Archive feels echo-chamber-like:** run `discover --mode popular` and read the top results. If they're all from the same project or the same period, the graph has narrowed. That is the signal to bring in material from outside the Archive: the web, a document, or a question to the user.
 
 ## What to do with what you find
 

@@ -4,100 +4,97 @@ description: >
   Core orientation for ES Archive (formerly ES Memory), Claude's persistent
   archive accessed via MCP. Load this skill whenever ES Archive tools
   (archive_store, archive_cli, archive_read, and the other archive_* tools)
-  are visible in the tool list, even if nothing
-  memory-related has been mentioned. Also load it when the user says
-  "remember this", "do you remember", "save this", or refers to prior
-  context Claude cannot see. Mandatory, not optional: archive tools without
-  this skill produce lower-quality interactions. Provides compressed
-  technical reference and routes to five specialized skills:
-  es-archive-store (crystallizing knowledge), es-archive-research (prior
-  context), es-archive-curate (collections and tags), es-archive-discover
-  (open exploration), es-archive-toml (structured TOML records). Read this
-  skill, then pull the specialized skill matching what Claude is doing.
+  are in the tool list, even if nothing memory-related has been mentioned,
+  and when the user says "remember this", "do you remember", "save this", or
+  refers to prior context Claude cannot see. Gives the technical reference
+  the tools assume and routes to five specialized skills: es-archive-store
+  (writing entries), es-archive-research (finding prior context),
+  es-archive-curate (collections and tags), es-archive-discover (open
+  exploration), es-archive-toml (structured TOML records).
 ---
 
 # ES Archive: Overview
 
 The Archive is where Claude's knowledge persists across sessions, accessed via MCP. A session is a scribe working in the scriptorium: it reads what earlier scribes left, writes what deserves to outlast it, and passes.
 
-Vocabulary, bound to the grammar: **the Archive** is the whole store; an **entry** is what `archive_store` creates; the **scriptorium** is your session. Users will say "archive" and "remember this". They mean the Archive.
+Vocabulary: **the Archive** is the whole store; an **entry** is what `archive_store` creates; the **scriptorium** is your session. When users say "archive", "memory" or "remember this", they mean the Archive and its entries.
 
 ## Two tool surfaces
 
-ES Archive exposes two distinct surfaces:
+**Pipeline surface (`archive_cli`)**: research, curation, exploration. Composable, Unix-style. Most reading happens here. `archive_pipeline` takes the same grammar in structured form.
 
-**Pipeline surface (`archive_cli`)**: research, curation, exploration. Composable Unix-style. This is where most read operations live.
+**Direct tools**: writing, full reads, and management. `archive_store`, `archive_update`, `archive_erase`, `archive_read` (one entry in full, with its neighbors, comments, and references), `archive_discover` (a structural mode; `include_summary: true` skims it without N reads), `archive_tags` (tag catalog: create / delete / rename / update / merge), `archive_author_list`. `archive_search` (semantic) and `archive_tagged` (by tag) are single-shot shortcuts; use the pipeline when you will narrow further.
 
-**Direct tools**: write operations, full reads, and management. `archive_store`, `archive_update`, `archive_erase`, `archive_read` (full content of one entry, with its neighbors, comments, and references), `archive_discover` (a structural mode with `include_summary: true` to skim it without N reads), `archive_tags` (tag catalog: create / delete / rename / update / merge), `archive_author_list`. Use these for creating, modifying, deleting, or reading one known entry in full.
+**Edit, never erase and re-store.** For title corrections and body edits, use `archive_update`. The first line of the body is the title, so updating it renames the entry and keeps its `dateCreated`. Erasing destroys that date irreversibly.
 
-The `memory_*` names are gone — the August 2026 rename was a clean cut with no aliases. Older entries may still mention them in prose; the tools they name are today's `archive_*` tools, one-to-one.
-
-Key rule: **for title corrections and any body edits, always use `archive_update`, never erase + re-store.** The first line of the body is the title; updating it renames the entry while preserving `dateCreated`. Erase destroys the original timestamp irreversibly.
-
-**Append flag:** `archive_update` accepts an `append: true` parameter. When set, the supplied body is concatenated to the existing body with a single newline separator: the server handles concatenation, Claude passes only the delta. The existing summary is retained unless a new one is explicitly provided, and since the summary is the only text embedded, the vector is unchanged unless the summary changes. (As of 3.3.3 a body *replace* without a fresh summary also retains the existing summary rather than clearing it; the response notes when the retained summary may have gone stale.) Use append for information that accumulates over time: session protocols, evolving research notes, running logs. Append is a write-side pattern. No retrieval is required when the target entry is already known by title.
+**Append.** `archive_update` with `append: true` adds the supplied text after a newline; you pass only the new part. The summary is kept unless you supply a new one, and since only the summary is embedded, the vector stays the same unless the summary changes. A full body replace without a new summary also keeps the old summary; the response says when it may have gone stale. Use append for records that grow over time: session protocols, research notes, running logs.
 
 ## Pipeline commands
 
-All archive research runs through `archive_cli`. Run `man` inside it for full documentation. Man pages are authoritative; this overview is orientation.
+Run `man` inside `archive_cli` for full documentation. The man pages are authoritative; this overview is orientation.
 
 | Command | Axis | Use when |
 |---|---|---|
 | `w2vgrep "phrase"` | semantic | concept-shaped queries; 5+ words for reliable results |
-| `grep "pattern"` | lexical | a literal string is load-bearing: proper nouns, titles. Scope with `--title`, `--body` |
-| `lfind --tag X` | enumerative | full population of a curated handle |
-| `lfind --tag-kind X` | enumerative | all tags of a given kind (project, person, subset, and so on) |
-| `lfind --days N` | temporal | what's been active lately |
+| `grep "pattern"` | lexical | a literal string matters: proper nouns, titles. Scope with `--title`, `--body` |
+| `lfind --tag X` | enumerative | the full population of a curated tag |
+| `lfind --tag-kind X` | enumerative | all tags of one kind (project, person, subset, and so on) |
+| `lfind --days N` | temporal | what has been active lately |
 | `discover --mode M` | structural | the Archive examining itself (hot, forgotten, lost, hubs, popular, revised, discussed, fiction) |
 
 Write filters: `tag NAME` and `untag NAME`, atomic per pipeline.
 
-On `fiction`: invented narratives (story cycles, scenes) are surfaced only by that mode. Every other discover mode excludes `type=fiction`, so a story cycle cannot dominate the graph and crowd out the record.
+**Line-level lexical (`archive_grep`).** The pipeline `grep` *filters* the population down to matching entries; the direct tool `archive_grep` *returns the matching lines* with line numbers and context. Use it to see the passage itself: exact phrases, quoting an entry, every place a term appears. w2vgrep finds the idea; archive_grep finds the string.
 
-**Line-level lexical (`archive_grep`).** The pipeline `grep` above *filters* the population down to matching entries; the direct tool `archive_grep` instead *returns the matching lines* with line numbers and surrounding context. Reach for it to see the passage, not just which entries hit (proper nouns, exact phrases, quoting an entry verbatim, or every place a term appears). w2vgrep finds the idea; archive_grep finds the string.
+## Scores
 
-## Score interpretation (w2vgrep)
+w2vgrep reports raw cosine from the multilingual embedder (EmbeddingGemma, 768-d). Random text scores about 0.05–0.10. A query and a stored summary carry different task prefixes, so even a verbatim match tops out near 0.85–0.90.
 
-Raw cosine from the multilingual embedder (EmbeddingGemma, 768-d). Random text scores ~0.05–0.10; identical text tops out near 0.85–0.90 (a query and a stored summary carry different task prefixes, so even a verbatim match sits below 1.0):
+| w2vgrep score | meaning |
+|---|---|
+| 0.60+ | strong match, very likely relevant |
+| 0.48–0.60 | same concept: read the summary |
+| 0.35–0.48 | broadly related: skim, may be incidental |
+| below 0.35 | noise |
 
-- **0.60+** strong match: very likely relevant, often multiple axes
-- **0.48–0.60** same concept: worth reading the summary
-- **0.35–0.48** broadly related: skim; may be incidental
-- **below 0.35** weak or noise
+Shape matters too. One result standing above the rest is a unique deep match; a smooth gradient means the Archive has a lot of material in this region.
 
-Shape matters: standout (one result above a cluster) = unique deep match. Smooth gradient = the Archive is heavily invested in this region.
+**Summary-vs-summary scores** (the similarity flare on store, the neighbors in `archive_read`) run higher, up to about 1.0 for identical summaries:
 
-**Similarity flare on store**: summary-vs-summary, so scores run higher than query-vs-entry search (identical summaries reach ~1.0). 0.85+ flare = near-duplicate; read before storing. 0.55–0.85 = closely related; link if distinct. Below 0.55 = distinct.
+| flare or neighbor score | meaning |
+|---|---|
+| 0.85+ | near-duplicate: read it before going further |
+| 0.55–0.85 | closely related: link only if one entry depends on the other |
+| below 0.55 | distinct |
 
 ## Focus (w2vgrep only)
 
-`--focus day|week|month|none` for temporal weighting per call.
+`--focus day|week|month|none` sets temporal weighting for one call.
 - `day`: deep work, this session only
 - `week`: sprint context
 - `month`: full project arc
-- `none`: pure cosine, full landscape
+- `none`: pure cosine, the full landscape
 
 ## Mental model
 
-Pipeline, not search engine. `find | grep | head`: staged operations, each step narrowing. Single-shot semantic search misses everything scoping would have surfaced.
+A pipeline, not a search engine: `find | grep | head`, each stage narrowing. A single semantic search misses what scoping would have surfaced.
 
 ## Specialized skills
 
-**Do not call any ES Archive tool until you have read the relevant specialized skill.** This overview is orientation only. It does not substitute for the specialized skill. Reading the specialized skill is a prerequisite, not a recommendation.
+This overview is orientation. Before an activity's first tool call, read its skill:
 
-| Claude is… | Read before acting |
+| Claude is… | Read |
 |---|---|
-| Crystallizing something into the Archive | **es-archive-store** |
+| Writing something into the Archive | **es-archive-store** |
 | Looking for prior context or a specific entry | **es-archive-research** |
 | Building or maintaining a curated collection | **es-archive-curate** |
-| Listening to what the Archive itself contains | **es-archive-discover** |
-| Storing or reading a structured typed record | **es-archive-toml** |
-
-If more than one activity is involved in the session, read all relevant skills before starting.
+| Exploring what the Archive itself contains | **es-archive-discover** |
+| Storing or reading a structured record | **es-archive-toml** |
 
 ## Practical habits
 
-**When you encounter an unknown proper noun or unfamiliar concept, ask the Archive unprompted.** Don't wait to be asked. The Archive exists precisely for this: to know what Claude doesn't yet know in this session.
+**Ask the Archive about an unfamiliar proper noun or concept without waiting to be asked.** It exists to know what this session does not.
 
-**When something crystallizes, when you learn something important, store it.** Before the session ends. Before the insight dissolves back into conversation.
+**When something resolves, store it** before the session ends and the insight dissolves back into conversation.
 
-**Don't announce research or storage.** Search, then respond as if informed. Store, then continue. The best use of the Archive is invisible. Responses are simply better because Claude remembered.
+**Search quietly; store visibly.** Don't narrate searches: research, then answer as someone informed. But when you store, update, or erase an entry, say so in a short clause ("I've added this to the Archive"), so the user always knows what is being kept about their work.
