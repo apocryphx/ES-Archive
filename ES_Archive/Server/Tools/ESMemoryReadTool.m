@@ -22,6 +22,7 @@
 #import "ESVectorSearchResult.h"
 #import "ESCoreDataStack.h"
 #import "ESMemoryToolBase.h"
+#import "ESRelativeDate.h"
 
 @implementation ESMemoryReadTool
 
@@ -73,6 +74,12 @@
     [[ESVectorEngine shared] pushAccessStatsForMemory:memory];
 
     NSISO8601DateFormatter *df = [CDMemoryLookup sharedFormatter];
+    // Comments and references carry their age on the recall ladder ("3 days
+    // ago", "Mar 15"; see ESRelativeDate), not an ISO stamp the reader would
+    // have to subtract from a "now" it only roughly knows. The entry's own
+    // dateCreated / dateModified stay exact: they are data a caller may feed
+    // back (a dateCreated override, timeline from/to).
+    NSDate *now = [NSDate date];
 
     NSMutableDictionary *result = [NSMutableDictionary dictionary];
     result[@"title"] = memory.title ?: @"Untitled";
@@ -113,7 +120,7 @@
         if (ref.note.length)        entry[@"note"]        = ref.note;
         if (ref.bookmark)           entry[@"bookmark"]    = @YES;
         entry[@"author"] = ref.author ?: @"";
-        entry[@"date"]   = ref.dateCreated ? [df stringFromDate:ref.dateCreated] : @"";
+        entry[@"date"]   = ref.dateCreated ? ESRelativeDateDescription(ref.dateCreated, now) : @"";
         [references addObject:entry];
     }
     result[@"references"] = references;
@@ -126,7 +133,7 @@
         [comments addObject:@{
             @"body": note.body ?: @"",
             @"author": note.author ?: @"",
-            @"date": note.dateCreated ? [df stringFromDate:note.dateCreated] : @""
+            @"date": note.dateCreated ? ESRelativeDateDescription(note.dateCreated, now) : @""
         }];
     }
     result[@"comments"] = comments;
@@ -153,9 +160,13 @@
         if ([r.memory.uuid isEqual:memory.uuid]) continue; // Skip self
         // Rescaled score only — raw cosine is too compressed to be useful
         // at the LLM surface. Internal callers can read rawScore directly.
+        // Two decimals, as in the store flare on the same summary-vs-summary
+        // scale: seventeen digits are noise to a reader. A decimal number,
+        // because a rounded double still serializes as 0.67000000000000004.
+        NSString *rounded = [NSString stringWithFormat:@"%.2f", r.score];
         [similarOut addObject:@{
             @"title": r.memory.title ?: @"",
-            @"score": @(r.score)
+            @"score": [NSDecimalNumber decimalNumberWithString:rounded]
         }];
     }
     result[@"similar"] = similarOut;
