@@ -108,4 +108,4 @@ When you find a candidate, `archive_read` returns the full body, comments, refer
 
 ## Provenance when reporting
 
-Every entry carries an author, and the author is provenance, not authority. An entry attributed to Kolja was written by a scribe summarizing what he said; an entry by an AI author records that session's thinking. When you relay what the Archive says, keep the distinction: what Kolja stated, what a previous session concluded, what a persona wrote. A prior session's recommendation is not a decision Kolja made, unless an entry says he made it.
+Every entry carries an author, and the author is provenance, not authority. An entry attributed to the user was written by a scribe summarizing what they said; an entry by an AI author records that session's thinking. When you relay what the Archive says, keep the distinction: what the user stated, what a previous session concluded, what a persona wrote. A prior session's recommendation is not a decision the user made, unless an entry says they made it.

@@ -5,7 +5,7 @@ description: >
   task-free attention to what the graph contains, what it has forgotten, and
   what it overrepresents, via archive_discover and the discover pipeline in
   archive_cli. Trigger when there is no specific retrieval target, when a
-  session invites reflection on the Archive's health or shape, when Kolja
+  session invites reflection on the Archive's health or shape, when the user
   asks "what does the archive look like", "what have we been neglecting",
   "what's been on your mind", "surprise me", "read something forgotten", or
   after a long period without maintenance. Also trigger proactively when a
