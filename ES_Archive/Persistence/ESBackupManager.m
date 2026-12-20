@@ -12,7 +12,11 @@
 #import "ESLog.h"
 
 #import "CDMemory.h"
+#import "CDMemoryRevision.h"
 #import "CDLink.h"
+#import "CDTag.h"
+#import "CDMarginalia.h"
+#import "CDReference.h"
 #import "CDVector.h"
 #import "ESVectorEngine.h"
 
@@ -288,6 +292,270 @@ NSString *const ESBackupManagerErrorDomain = @"ESBackupManagerErrorDomain";
           (unsigned long)incomingLinkCount);
 
     return summary;
+}
+
+#pragma mark - JSON Export
+
+static NSString * _Nullable esISOString(NSDate * _Nullable date, NSISO8601DateFormatter *fmt) {
+    return date ? [fmt stringFromDate:date] : nil;
+}
+
+static NSComparisonResult esCompareByDateThenUUID(NSDate * _Nullable d1, NSUUID * _Nullable u1,
+                                                  NSDate * _Nullable d2, NSUUID * _Nullable u2) {
+    if (d1 && d2) {
+        NSComparisonResult r = [d1 compare:d2];
+        if (r != NSOrderedSame) return r;
+    } else if (d1 && !d2) {
+        return NSOrderedAscending;
+    } else if (!d1 && d2) {
+        return NSOrderedDescending;
+    }
+    NSString *s1 = u1.UUIDString ?: @"";
+    NSString *s2 = u2.UUIDString ?: @"";
+    return [s1 compare:s2];
+}
+
+static NSDictionary *esSerializeMemoryForJSON(CDMemory *m, NSISO8601DateFormatter *iso) {
+    NSMutableDictionary *dict = [NSMutableDictionary dictionary];
+    dict[@"uuid"]        = m.uuid.UUIDString ?: @"";
+    dict[@"title"]       = m.title ?: @"";
+    dict[@"body"]        = m.body ?: @"";
+    dict[@"author"]      = m.author.length ? m.author : @"Unknown";
+    if (m.type.length)    dict[@"type"]    = m.type;
+    if (m.summary.length) dict[@"summary"] = m.summary;
+    dict[@"locked"]      = @(m.locked);
+    dict[@"private"]     = @(m.private);
+    dict[@"accessCount"] = @(m.accessCount);
+    NSString *created  = esISOString(m.dateCreated, iso);
+    NSString *modified = esISOString(m.dateModified, iso);
+    NSString *accessed = esISOString(m.dateAccessed, iso);
+    if (created)  dict[@"dateCreated"]  = created;
+    if (modified) dict[@"dateModified"] = modified;
+    if (accessed) dict[@"dateAccessed"] = accessed;
+
+    // Tags (sorted by name)
+    NSArray<CDTag *> *sortedTags = [m.tags.allObjects sortedArrayUsingComparator:^NSComparisonResult(CDTag *a, CDTag *b) {
+        return [a.name ?: @"" localizedCaseInsensitiveCompare:b.name ?: @""];
+    }];
+    NSMutableArray<NSDictionary *> *tagsArr = [NSMutableArray arrayWithCapacity:sortedTags.count];
+    for (CDTag *tag in sortedTags) {
+        if (tag.name.length == 0) continue;
+        [tagsArr addObject:@{
+            @"name": tag.name,
+            @"kind": tag.kind.length ? tag.kind : @"thing",
+        }];
+    }
+    dict[@"tags"] = tagsArr;
+
+    // Marginalia (sorted chronologically)
+    NSArray<CDMarginalia *> *sortedMarg = [m.marginalia.allObjects sortedArrayUsingComparator:^NSComparisonResult(CDMarginalia *a, CDMarginalia *b) {
+        return esCompareByDateThenUUID(a.dateCreated, a.uuid, b.dateCreated, b.uuid);
+    }];
+    NSMutableArray<NSDictionary *> *margArr = [NSMutableArray arrayWithCapacity:sortedMarg.count];
+    for (CDMarginalia *note in sortedMarg) {
+        NSMutableDictionary *nd = [NSMutableDictionary dictionary];
+        nd[@"uuid"]   = note.uuid.UUIDString ?: @"";
+        nd[@"body"]   = note.body ?: @"";
+        if (note.author.length) nd[@"author"] = note.author;
+        NSString *ndCreated = esISOString(note.dateCreated, iso);
+        if (ndCreated) nd[@"dateCreated"] = ndCreated;
+        [margArr addObject:nd];
+    }
+    dict[@"marginalia"] = margArr;
+
+    // References (sorted chronologically; omit opaque binary bookmark data)
+    NSArray<CDReference *> *sortedRefs = [m.references.allObjects sortedArrayUsingComparator:^NSComparisonResult(CDReference *a, CDReference *b) {
+        return esCompareByDateThenUUID(a.dateCreated, a.uuid, b.dateCreated, b.uuid);
+    }];
+    NSMutableArray<NSDictionary *> *refsArr = [NSMutableArray arrayWithCapacity:sortedRefs.count];
+    for (CDReference *ref in sortedRefs) {
+        NSMutableDictionary *rd = [NSMutableDictionary dictionary];
+        rd[@"uuid"] = ref.uuid.UUIDString ?: @"";
+        if (ref.type.length)        rd[@"type"]        = ref.type;
+        if (ref.handle.length)      rd[@"handle"]      = ref.handle;
+        if (ref.title.length)       rd[@"title"]       = ref.title;
+        if (ref.url.length)         rd[@"url"]         = ref.url;
+        if (ref.contentType.length) rd[@"contentType"] = ref.contentType;
+        if (ref.note.length)        rd[@"note"]        = ref.note;
+        if (ref.author.length)      rd[@"author"]      = ref.author;
+        NSString *rdCreated  = esISOString(ref.dateCreated, iso);
+        NSString *rdResolved = esISOString(ref.dateLastResolved, iso);
+        if (rdCreated)  rd[@"dateCreated"]      = rdCreated;
+        if (rdResolved) rd[@"dateLastResolved"] = rdResolved;
+        [refsArr addObject:rd];
+    }
+    dict[@"references"] = refsArr;
+
+    // Revisions (sorted chronologically)
+    NSArray<CDMemoryRevision *> *sortedRevs = [m.revisions.allObjects sortedArrayUsingComparator:^NSComparisonResult(CDMemoryRevision *a, CDMemoryRevision *b) {
+        return esCompareByDateThenUUID(a.dateCreated, a.uuid, b.dateCreated, b.uuid);
+    }];
+    NSMutableArray<NSDictionary *> *revsArr = [NSMutableArray arrayWithCapacity:sortedRevs.count];
+    for (CDMemoryRevision *rev in sortedRevs) {
+        NSMutableDictionary *rvd = [NSMutableDictionary dictionary];
+        rvd[@"uuid"]  = rev.uuid.UUIDString ?: @"";
+        rvd[@"title"] = rev.title ?: @"";
+        rvd[@"body"]  = rev.body ?: @"";
+        if (rev.summary.length) rvd[@"summary"] = rev.summary;
+        if (rev.author.length)  rvd[@"author"]  = rev.author;
+        if (rev.reason.length)  rvd[@"reason"]  = rev.reason;
+        NSString *rvCreated  = esISOString(rev.dateCreated, iso);
+        NSString *rvModified = esISOString(rev.dateModified, iso);
+        if (rvCreated)  rvd[@"dateCreated"]  = rvCreated;
+        if (rvModified) rvd[@"dateModified"] = rvModified;
+        [revsArr addObject:rvd];
+    }
+    dict[@"revisions"] = revsArr;
+
+    return dict;
+}
+
+static NSDictionary *esSerializeLinkForJSON(CDLink *l,
+                                            NSString * _Nullable srcAuthor,
+                                            NSString * _Nullable tgtAuthor,
+                                            BOOL includeAuthors,
+                                            NSISO8601DateFormatter *iso) {
+    NSMutableDictionary *dict = [NSMutableDictionary dictionary];
+    dict[@"uuid"]       = l.uuid.UUIDString ?: @"";
+    dict[@"sourceUUID"] = l.sourceMemory.uuid.UUIDString ?: @"";
+    dict[@"targetUUID"] = l.targetMemory.uuid.UUIDString ?: @"";
+    if (l.edge.length)      dict[@"edge"]      = l.edge;
+    if (l.linkType.length)  dict[@"linkType"]  = l.linkType;
+    if (l.linkTitle.length) dict[@"linkTitle"] = l.linkTitle;
+    if (l.tone.length)      dict[@"tone"]      = l.tone;
+    NSString *created = esISOString(l.dateCreated, iso);
+    if (created) dict[@"dateCreated"] = created;
+    if (includeAuthors) {
+        if (srcAuthor.length) dict[@"sourceAuthor"] = srcAuthor;
+        if (tgtAuthor.length) dict[@"targetAuthor"] = tgtAuthor;
+    }
+    return dict;
+}
+
++ (nullable NSData *)jsonExportDataFromContext:(NSManagedObjectContext *)ctx
+                                         error:(NSError **)error {
+    if (!ctx) {
+        if (error) *error = [self errorWithCode:ESBackupManagerErrorArchiveWriteFailed
+                                        message:@"Managed object context was nil."];
+        return nil;
+    }
+
+    __block NSError *fetchErr = nil;
+    __block NSDictionary *payload = nil;
+
+    [ctx performBlockAndWait:^{
+        NSFetchRequest *memFetch = [CDMemory fetchRequest];
+        memFetch.includesSubentities = NO;
+        NSArray<CDMemory *> *memories = [ctx executeFetchRequest:memFetch error:&fetchErr];
+        if (fetchErr) return;
+
+        NSFetchRequest *linkFetch = [CDLink fetchRequest];
+        NSArray<CDLink *> *links = [ctx executeFetchRequest:linkFetch error:&fetchErr];
+        if (fetchErr) return;
+
+        NSISO8601DateFormatter *iso = [[NSISO8601DateFormatter alloc] init];
+        iso.formatOptions = NSISO8601DateFormatWithInternetDateTime;
+
+        // Sort all memories chronologically so each author bucket is already in order.
+        NSArray<CDMemory *> *sortedMemories = [memories sortedArrayUsingComparator:^NSComparisonResult(CDMemory *a, CDMemory *b) {
+            return esCompareByDateThenUUID(a.dateCreated, a.uuid, b.dateCreated, b.uuid);
+        }];
+
+        NSMutableDictionary<NSString *, NSMutableArray<NSDictionary *> *> *memsByAuthor = [NSMutableDictionary dictionary];
+        NSMutableDictionary<NSString *, NSMutableArray<NSDictionary *> *> *linksByAuthor = [NSMutableDictionary dictionary];
+        NSMutableDictionary<NSUUID *, NSString *> *authorByUUID = [NSMutableDictionary dictionaryWithCapacity:sortedMemories.count];
+
+        for (CDMemory *m in sortedMemories) {
+            NSString *author = m.author.length ? m.author : @"Unknown";
+            if (m.uuid) authorByUUID[m.uuid] = author;
+            NSMutableArray *bucket = memsByAuthor[author];
+            if (!bucket) {
+                bucket = [NSMutableArray array];
+                memsByAuthor[author] = bucket;
+                linksByAuthor[author] = [NSMutableArray array];
+            }
+            [bucket addObject:esSerializeMemoryForJSON(m, iso)];
+        }
+
+        NSArray<CDLink *> *sortedLinks = [links sortedArrayUsingComparator:^NSComparisonResult(CDLink *a, CDLink *b) {
+            return esCompareByDateThenUUID(a.dateCreated, a.uuid, b.dateCreated, b.uuid);
+        }];
+        NSMutableArray<NSDictionary *> *crossAuthorLinks = [NSMutableArray array];
+
+        for (CDLink *l in sortedLinks) {
+            NSUUID *srcID = l.sourceMemory.uuid;
+            NSUUID *tgtID = l.targetMemory.uuid;
+            NSString *srcAuthor = srcID ? authorByUUID[srcID] : nil;
+            NSString *tgtAuthor = tgtID ? authorByUUID[tgtID] : nil;
+            if (srcAuthor && tgtAuthor && [srcAuthor isEqualToString:tgtAuthor]) {
+                [linksByAuthor[srcAuthor] addObject:esSerializeLinkForJSON(l, srcAuthor, tgtAuthor, NO, iso)];
+            } else {
+                [crossAuthorLinks addObject:esSerializeLinkForJSON(l, srcAuthor, tgtAuthor, YES, iso)];
+            }
+        }
+
+        NSMutableDictionary<NSString *, NSDictionary *> *authorsDict = [NSMutableDictionary dictionaryWithCapacity:memsByAuthor.count];
+        for (NSString *author in memsByAuthor) {
+            authorsDict[author] = @{
+                @"memories": memsByAuthor[author],
+                @"links":    linksByAuthor[author] ?: @[],
+            };
+        }
+
+        NSString *appVersion = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
+        payload = @{
+            @"schemaVersion":    @(1),
+            @"exportedAt":       [iso stringFromDate:[NSDate date]],
+            @"appVersion":       appVersion,
+            @"authors":          authorsDict,
+            @"crossAuthorLinks": crossAuthorLinks,
+        };
+    }];
+
+    if (fetchErr) {
+        if (error) *error = fetchErr;
+        return nil;
+    }
+
+    NSError *jsonErr = nil;
+    NSJSONWritingOptions opts = NSJSONWritingPrettyPrinted
+                              | NSJSONWritingSortedKeys
+                              | NSJSONWritingWithoutEscapingSlashes;
+    NSData *data = [NSJSONSerialization dataWithJSONObject:payload options:opts error:&jsonErr];
+    if (!data) {
+        if (error) *error = jsonErr ?: [self errorWithCode:ESBackupManagerErrorArchiveWriteFailed
+                                                   message:@"JSON serialization failed."];
+        return nil;
+    }
+    return data;
+}
+
++ (BOOL)writeJSONExportToURL:(NSURL *)url error:(NSError **)error {
+    if (!url) {
+        if (error) *error = [self errorWithCode:ESBackupManagerErrorInvalidURL
+                                        message:@"Destination URL was nil."];
+        return NO;
+    }
+
+    BOOL usingScope = [url startAccessingSecurityScopedResource];
+    NSError *exportErr = nil;
+    NSData *data = [self jsonExportDataFromContext:ESCoreDataStack.shared.viewContext error:&exportErr];
+    if (!data) {
+        if (usingScope) [url stopAccessingSecurityScopedResource];
+        if (error) *error = exportErr;
+        return NO;
+    }
+
+    NSError *writeErr = nil;
+    BOOL wrote = [data writeToURL:url options:NSDataWritingAtomic error:&writeErr];
+    if (usingScope) [url stopAccessingSecurityScopedResource];
+
+    if (!wrote) {
+        if (error) *error = writeErr ?: [self errorWithCode:ESBackupManagerErrorArchiveWriteFailed
+                                                    message:@"Failed to write JSON export file."];
+        return NO;
+    }
+    return YES;
 }
 
 #pragma mark - Helpers

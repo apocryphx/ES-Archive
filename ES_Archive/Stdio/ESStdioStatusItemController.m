@@ -77,6 +77,10 @@
     backUpItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
     backUpItem.target = delegate;
 
+    [menu addItemWithTitle:@"Export to JSON…"
+                    action:@selector(exportToJSON:)
+             keyEquivalent:@""].target = delegate;
+
     NSMenuItem *restoreItem = [menu addItemWithTitle:@"Restore…"
                                               action:@selector(restore:)
                                        keyEquivalent:@"r"];

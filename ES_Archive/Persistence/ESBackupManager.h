@@ -13,6 +13,7 @@
 //
 
 #import <Foundation/Foundation.h>
+#import <CoreData/CoreData.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -43,6 +44,17 @@ typedef NS_ENUM(NSInteger, ESBackupManagerErrorCode) {
 /// NSSavePanel pass its resulting URL directly (sandbox grants file access via
 /// the panel).
 + (BOOL)writeBackupToURL:(NSURL *)url error:(NSError *_Nullable *_Nullable)error;
+
+/// Export the entire archive as pretty-printed UTF-8 JSON grouped by author
+/// (authors sorted alphabetically, memories sorted chronologically by
+/// dateCreated). Excludes vectors; includes memories, tags, marginalia,
+/// references, revisions, and links.
++ (BOOL)writeJSONExportToURL:(NSURL *)url error:(NSError *_Nullable *_Nullable)error;
+
+/// Build the JSON export payload from an explicit Core Data context (used by
+/// +writeJSONExportToURL:error: and unit tests).
++ (nullable NSData *)jsonExportDataFromContext:(NSManagedObjectContext *)ctx
+                                         error:(NSError *_Nullable *_Nullable)error;
 
 /// Restore a `.essheep` archive into the current viewContext, applying the
 /// last-modified-wins merge policy in CDMemory's initWithCoder:. Returns a

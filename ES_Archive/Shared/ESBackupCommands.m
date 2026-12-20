@@ -64,6 +64,41 @@ static NSString * const kSampleArchiveExtension = @"esarchive";
     [done runModal];
 }
 
++ (void)presentJSONExportPanel {
+    [NSApp activateIgnoringOtherApps:YES];
+
+    NSSavePanel *panel = [NSSavePanel savePanel];
+    panel.title = @"Export Archive to JSON";
+    panel.message = @"Export every entry, tag, marginalia, reference, and link as JSON, "
+                    @"grouped by author.";
+    panel.prompt = @"Export";
+    panel.canCreateDirectories = YES;
+    panel.allowedContentTypes = @[ UTTypeJSON ];
+
+    NSDateFormatter *df = [NSDateFormatter new];
+    df.dateFormat = @"yyyy-MM-dd";
+    panel.nameFieldStringValue = [NSString stringWithFormat:@"ES_Archive-%@.json",
+                                  [df stringFromDate:[NSDate date]]];
+
+    if ([panel runModal] != NSModalResponseOK || !panel.URL) return;
+
+    NSError *err = nil;
+    if (![ESBackupManager writeJSONExportToURL:panel.URL error:&err]) {
+        NSAlert *alert = [NSAlert new];
+        alert.messageText = @"Export failed";
+        alert.informativeText = err.localizedDescription ?: @"Unknown error.";
+        alert.alertStyle = NSAlertStyleCritical;
+        [alert runModal];
+        return;
+    }
+
+    NSAlert *done = [NSAlert new];
+    done.messageText = @"Export complete";
+    done.informativeText = [NSString stringWithFormat:@"JSON archive written to:\n%@",
+                            panel.URL.path];
+    [done runModal];
+}
+
 + (void)presentRestorePanel {
     [NSApp activateIgnoringOtherApps:YES];
 

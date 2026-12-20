@@ -22,6 +22,7 @@
 /// delegate directly. Either way one implementation serves whichever surface is live.
 - (void)showMemoryScope:(id)sender;
 - (void)backUp:(id)sender;
+- (void)exportToJSON:(id)sender;
 - (void)restore:(id)sender;
 - (void)reindexVectors:(id)sender;
 - (void)showPersonas:(id)sender;

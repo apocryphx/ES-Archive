@@ -235,6 +235,10 @@ static const NSTimeInterval kESGreetDelay = 2.0;
     backUpItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
     backUpItem.image = [NSImage imageWithSystemSymbolName:@"square.and.arrow.down"
                                  accessibilityDescription:@"Back Up"];
+    NSMenuItem *exportJSONItem = [fileMenu addItemWithTitle:@"Export to JSON…"
+                                                     action:@selector(exportToJSON:) keyEquivalent:@""];
+    exportJSONItem.image = [NSImage imageWithSystemSymbolName:@"doc.text"
+                                     accessibilityDescription:@"Export to JSON"];
     NSMenuItem *restoreItem = [fileMenu addItemWithTitle:@"Restore…"
                                                   action:@selector(restore:) keyEquivalent:@"r"];
     restoreItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
@@ -317,6 +321,10 @@ static const NSTimeInterval kESGreetDelay = 2.0;
 
 - (void)backUp:(id)sender {
     [ESBackupCommands presentBackupPanel];
+}
+
+- (void)exportToJSON:(id)sender {
+    [ESBackupCommands presentJSONExportPanel];
 }
 
 - (void)restore:(id)sender {

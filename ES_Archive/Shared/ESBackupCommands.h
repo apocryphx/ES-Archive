@@ -18,6 +18,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// Save panel → ESBackupManager, then a completion or failure alert.
 + (void)presentBackupPanel;
 
+/// Save panel → ESBackupManager JSON export (grouped by author), then a
+/// completion or failure alert.
++ (void)presentJSONExportPanel;
+
 /// Confirmation → open panel → ESBackupManager, then a summary or failure alert.
 + (void)presentRestorePanel;
 
