@@ -14,7 +14,10 @@
 @implementation ESCatFilter {
     ESPipelineStage *_stage;
     NSString * _Nullable _titleArg;
+    NSString * _Nullable _scopeAuthor;    // set by the executor; bounds the title lookup
 }
+
+- (void)setScopeAuthor:(NSString *)scopeAuthor { _scopeAuthor = [scopeAuthor copy]; }
 
 + (NSString *)commandName { return @"cat"; }
 
@@ -30,17 +33,35 @@
 - (NSArray<NSManagedObjectID *> *)applyToInput:(nullable NSArray<NSManagedObjectID *> *)prior
                                         context:(NSManagedObjectContext *)ctx
                                           error:(NSError **)errOut {
-    // Drives the diagnostic line. If we have a prior, pass it through;
-    // otherwise resolve the positional title to one objectID.
-    if (prior) return prior;
-    if (_titleArg.length == 0) return @[];
+    // A title names the entry to read, so it wins over the incoming
+    // population. It has to be checked first: the executor seeds even the
+    // first stage with the persona's whole population, so a non-nil
+    // `prior` does not mean a pipeline came before.
+    if (_titleArg.length == 0) return prior ?: @[];
 
-    CDMemoryLookupResult *lookup = [CDMemoryLookup findMemoryWithTitle:_titleArg
-                                                                 author:_stage.flags[@"author"]
-                                                                  index:_stage.flags[@"index"]
-                                                                context:ctx];
-    if (lookup.status == CDMemoryLookupFound) {
-        return @[lookup.memory.objectID];
+    // Scoped lookup fails closed: another persona's title reads as missing.
+    CDMemoryLookupResult *lookup = _scopeAuthor.length == 0 ? [CDMemoryLookupResult notFound] :
+        [CDMemoryLookup findScopedMemoryWithTitle:_titleArg
+                                      scopeAuthor:_scopeAuthor
+                                    disambiguator:nil
+                                            index:_stage.flags[@"index"]
+                                          context:ctx];
+    switch (lookup.status) {
+        case CDMemoryLookupFound:
+            return @[lookup.memory.objectID];
+        case CDMemoryLookupAmbiguous:
+            // Entries sharing a title are a population like any other: read
+            // them all, oldest first. --index N picks one.
+            return [lookup.matches valueForKey:@"objectID"];
+        case CDMemoryLookupNotFound:
+            break;
+    }
+    if (errOut) {
+        *errOut = [NSError errorWithDomain:@"ESPipelineError" code:10
+                                  userInfo:@{NSLocalizedDescriptionKey:
+                    [NSString stringWithFormat:
+                      @"cat: no entry titled '%@'. Quote the full title, or find it with: grep \"word\" --title",
+                      _titleArg]}];
     }
     return @[];
 }
@@ -86,13 +107,16 @@
         @"    cat — read full entry body\n"
         @"\n"
         @"SYNOPSIS\n"
-        @"    cat \"Title\"\n"
+        @"    cat \"Title\" [--index N]\n"
         @"    PIPELINE | cat\n"
         @"\n"
         @"DESCRIPTION\n"
         @"    Read full body, summary, and metadata. With a positional title,\n"
-        @"    looks up that specific entry. With a prior pipeline, returns\n"
-        @"    full entry dicts for the population.\n"
+        @"    looks up that specific entry; the title must be complete, and\n"
+        @"    case does not matter. If several entries share it, all are\n"
+        @"    returned, oldest first; --index N picks one (0 = oldest).\n"
+        @"    Without a title, returns full entry dicts for the population\n"
+        @"    of the prior pipeline.\n"
         @"\n"
         @"SCOPING\n"
         @"    To read only the top N results in full, pipe through head first:\n"

@@ -159,6 +159,34 @@ try:
     # arc is the first stage here, so its diagnostic line carries no "| " prefix.
     ok(own.get("count") == 1 and stage_hits(own, "arc") == 1,
        f"B: arc --anchor-title on its own entry works (count {own.get('count')}, arc {stage_hits(own, 'arc')})")
+    print("[phase 7] cat reads the entry it is given, not the whole population")
+    # Regression for 2026-12-21: the executor seeds the first stage with the
+    # persona's whole population, and cat returned that before looking at its
+    # title, so `cat "Title"` dumped every entry.
+    def titles(resp): return [row.get("title") for row in (resp.get("results") or [])]
+    c = A.tool("archive_cli", expression='cat "A entry 1"')
+    ok(titles(c) == ["A entry 1"], f"A: cat by title returns that one entry (got {titles(c)})")
+    ok("Body of A's entry 1." in ((c.get("results") or [{}])[0].get("body") or ""), "A: cat returns its body")
+    ok(stage_hits(c, "cat") == 1, f"A: cat diagnostic reports 1 hit (got {stage_hits(c, 'cat')})")
+    c = A.tool("archive_cli", expression='cat "a ENTRY 1"')
+    ok(titles(c) == ["A entry 1"], f"A: cat matches titles without regard to case, as archive_read does (got {titles(c)})")
+    c = A.tool("archive_cli", expression='cat "no such entry"')
+    ok(c.get("error") == "apply_failed" and "no entry titled" in c.get("message", ""),
+       f"A: cat on an unknown title errors ({c.get('error')}: {c.get('message')}, {len(titles(c))} rows)")
+    c = B.tool("archive_cli", expression='cat "A entry 1"')
+    ok(c.get("error") == "apply_failed" and "no entry titled" in c.get("message", ""),
+       f"B: cat on A's entry reads as not found ({c.get('error')}: {c.get('message')}, {len(titles(c))} rows)")
+    c = A.tool("archive_cli", expression='cat "A twin"')
+    ok(titles(c) == ["A twin", "A twin"], f"A: cat on a shared title returns both entries (got {titles(c)})")
+    c = A.tool("archive_cli", expression='cat "A twin" --index 1')
+    ok(titles(c) == ["A twin"] and "Second twin." in c["results"][0].get("body", ""),
+       f"A: --index picks one of them, 0 = oldest (got {titles(c)})")
+    c = A.tool("archive_cli", expression='cat "A entry 1" | wc')
+    ok(c.get("count") == 1, f"A: cat by title feeds one entry onward (got {c.get('count')})")
+    c = A.tool("archive_cli", expression='grep "A entry" --title | cat')
+    ok(sorted(titles(c)) == ["A entry 0", "A entry 1", "A entry 2"], f"A: piped cat still reads the population (got {titles(c)})")
+    c = A.tool("archive_cli", expression='grep "A entry 0" --title | cat "A entry 2"')
+    ok(titles(c) == ["A entry 2"], f"A: a title given to cat wins over the piped population (got {titles(c)})")
 finally:
     for p in (B, A):
         if p: p.kill()
