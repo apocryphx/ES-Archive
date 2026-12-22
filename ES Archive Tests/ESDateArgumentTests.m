@@ -16,8 +16,8 @@
 //
 
 #import <XCTest/XCTest.h>
-#import "../ES_Archive/Server/ESDateArgument.h"
-#import "../ES_Archive/Server/ESDateArgument.m"
+#import "../ESArchiveCore/Support/ESDateArgument.h"
+#import "../ESArchiveCore/Support/ESDateArgument.m"
 
 @interface ESDateArgumentTests : XCTestCase
 @end

@@ -1,0 +1,14 @@
+{
+  "name": "gemini",
+  "extends": "default",
+  "schemaStyle": "compact",
+  "responseStyle": "full",
+  "tools": {
+    "archive_search": {
+      "description": "Semantic vector search over entry titles and summaries. Use concepts for query and tags for proper nouns."
+    },
+    "archive_read": {
+      "description": "Read full entry body, metadata, neighbors, comments, and references by exact title."
+    }
+  }
+}

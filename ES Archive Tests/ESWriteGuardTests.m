@@ -10,8 +10,8 @@
 //
 
 #import <XCTest/XCTest.h>
-#import "../ES_Archive/CoreData/ESWriteGuard.h"
-#import "../ES_Archive/CoreData/ESWriteGuard.m"
+#import "../ESArchiveCore/CoreData/ESWriteGuard.h"
+#import "../ESArchiveCore/CoreData/ESWriteGuard.m"
 
 @interface ESWriteGuardTests : XCTestCase
 @property NSURL *directory;

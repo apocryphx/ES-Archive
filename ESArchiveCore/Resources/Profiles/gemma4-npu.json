@@ -1,0 +1,12 @@
+{
+  "name": "gemma4-npu",
+  "extends": "gemma4",
+  "schemaStyle": "compact",
+  "responseStyle": "compact",
+  "include": [
+    "archive_store",
+    "archive_update",
+    "archive_link"
+  ],
+  "tools": {}
+}

@@ -12,14 +12,14 @@
 #   permitted in macOS apps distributed on TestFlight or the App Store.
 #
 # Run this once after (re)provisioning the model into
-# ES_Archive/Embedders/EmbeddingGemmaEmbedder/, then rebuild / re-archive. It is a
+# ESArchiveCore/Embedders/embeddinggemma-300m-qat-q4_0-coreml/, then rebuild / re-archive. It is a
 # no-op once the source is clean. The build-phase guard (check-embedder-model.sh)
 # fails the build if you forget, so you find out in seconds, not after an upload.
 #
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MODEL="$ROOT/ES_Archive/Embedders/EmbeddingGemmaEmbedder"
+MODEL="$ROOT/ESArchiveCore/Embedders/embeddinggemma-300m-qat-q4_0-coreml"
 
 stripped=0
 for p in "$MODEL/EmbeddingGemmaEncoder.mlpackage" "$MODEL/embeddinggemma.tokenizer.json"; do

@@ -21,7 +21,7 @@
 
 #import "MCPUnixSocketServer.h"
 #import "ESEngineSocket.h"
-#import "ESLog.h"
+#import <ESArchiveCore/ESLog.h>
 
 #import <sys/socket.h>
 #import <sys/un.h>

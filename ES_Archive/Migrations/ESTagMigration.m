@@ -7,8 +7,8 @@
 //
 
 #import "ESTagMigration.h"
-#import "CDTag.h"
-#import "ESLog.h"
+#import <ESArchiveCore/CDTag.h>
+#import <ESArchiveCore/ESLog.h>
 
 static NSString * const kESTagPurgeMay2026DoneKey = @"ESTagPurgeMay2026Done";
 

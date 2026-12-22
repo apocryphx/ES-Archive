@@ -7,8 +7,8 @@
 //
 
 #import "ESStdioPersonaController.h"
-#import "ESCoreDataStack.h"
-#import "ESTagJanitor.h"
+#import <ESArchiveCore/ESCoreDataStack.h>
+#import <ESArchiveCore/ESTagJanitor.h>
 #import "NSViewController+ESUIHelpers.h"
 
 static NSString * const kColAuthor = @"author";

@@ -9,9 +9,8 @@
 //
 
 #import "MCPToolDispatcher.h"
-#import "ESCoreDataStack.h"
-#import "ESWriteGuard.h"
-#import <objc/runtime.h>
+#import "ESEngine.h"
+#import <ESArchiveCore/ESArchiveCore.h>
 
 @implementation MCPToolDispatcher
 
@@ -40,13 +39,12 @@
 }
 
 - (NSDictionary *)handleToolsList {
-    NSArray<Class> *toolClasses = [MCPToolDispatcher allToolClasses];
-    NSMutableArray *tools = [NSMutableArray arrayWithCapacity:toolClasses.count];
-    for (Class toolClass in toolClasses) {
-        NSDictionary *toolJSON = [toolClass requestJSON];
-        if (toolJSON) {
-            [tools addObject:toolJSON];
-        }
+    ESArchiveOperationRegistry *registry = [ESArchiveOperationRegistry sharedRegistry];
+    NSArray<ESArchiveOperationDescriptor *> *descriptors =
+        [registry descriptorsForProfile:[ESArchiveVoiceProfile codeDefaultProfile]];
+    NSMutableArray<NSDictionary *> *tools = [NSMutableArray arrayWithCapacity:descriptors.count];
+    for (ESArchiveOperationDescriptor *descriptor in descriptors) {
+        [tools addObject:[descriptor MCPToolPayload]];
     }
     return @{@"tools": tools};
 }
@@ -68,19 +66,8 @@
         arguments = @{};
     }
 
-    // Find tool class by matching requestJSON[@"name"]
-    NSArray<Class> *toolClasses = [MCPToolDispatcher allToolClasses];
-    Class toolClass = nil;
-
-    for (Class candidate in toolClasses) {
-        NSDictionary *toolJSON = [candidate requestJSON];
-        if ([toolJSON[@"name"] isEqualToString:toolName]) {
-            toolClass = candidate;
-            break;
-        }
-    }
-
-    if (!toolClass) {
+    ESArchiveOperationRegistry *registry = [ESArchiveOperationRegistry sharedRegistry];
+    if (![registry operationClassNamed:toolName]) {
         if (error) {
             *error = [NSError errorWithDomain:@"MCPError"
                                          code:-32602
@@ -89,25 +76,26 @@
         return @{};
     }
 
-    // Get persistent store from ESCoreDataStack
-    NSPersistentCloudKitContainer *store = [ESCoreDataStack shared].persistentContainer;
+    ESArchive *archive = [ESEngine shared].archive;
+    if (!archive) {
+        if (error) {
+            *error = [NSError errorWithDomain:@"MCPError"
+                                         code:-32603
+                                     userInfo:@{NSLocalizedDescriptionKey: @"ES Archive core is not initialized"}];
+        }
+        return @{};
+    }
 
-    // Anything still pending here is not this call's: read statistics, a reindex
-    // batch, a background save that failed. Settle it first, so that a failure of
-    // this call cannot discard it, nor a failure of it be blamed on this call.
-    [ESWriteGuard settleContext:store.viewContext toolError:nil error:NULL];
-
-    // Execute tool. The per-request scope (persona identity, declared by the
-    // connection) is threaded in so the tool scopes its reads/mutations and
-    // stamps writes to the connecting persona's author.
-    NSError *executionError = nil;
-    NSDictionary *result = [toolClass executeWithArguments:arguments
-                                           persistentStore:store
-                                                     scope:scope
-                                                     error:&executionError];
-
-    // A failed save must be reported and must not stay pending (see ESWriteGuard).
-    if (![ESWriteGuard settleContext:store.viewContext toolError:executionError error:error]) {
+    // ESArchive wraps execution in viewContext performBlockAndWait: and runs
+    // ESWriteGuard before and after the operation so failed saves are always
+    // rolled back and reported.
+    NSError *callError = nil;
+    NSDictionary *result = [archive executeOperationNamed:toolName
+                                                arguments:arguments
+                                                    scope:scope
+                                                    error:&callError];
+    if (!result && callError) {
+        if (error) *error = callError;
         return @{};
     }
 
@@ -131,34 +119,7 @@
 }
 
 + (NSSet<NSString *> *)toolNames {
-    NSMutableSet<NSString *> *names = [NSMutableSet set];
-    for (Class toolClass in [self allToolClasses]) {
-        NSString *name = [toolClass requestJSON][@"name"];
-        if (name) [names addObject:name];
-    }
-    return names;
-}
-
-+ (NSArray<Class> *)allToolClasses {
-    static NSArray<Class> *cached;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        unsigned int count = 0;
-        Class *classes = objc_copyClassList(&count);
-        if (!classes) { cached = @[]; return; }
-
-        Protocol *protocol = @protocol(MCPTooling);
-        NSMutableArray<Class> *result = [NSMutableArray array];
-
-        for (unsigned int i = 0; i < count; i++) {
-            if (class_conformsToProtocol(classes[i], protocol)) {
-                [result addObject:classes[i]];
-            }
-        }
-        free(classes);
-        cached = result.copy;
-    });
-    return cached;
+    return [NSSet setWithArray:[ESArchiveOperationRegistry sharedRegistry].registeredOperationNames];
 }
 
 @end

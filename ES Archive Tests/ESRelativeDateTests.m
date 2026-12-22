@@ -15,8 +15,8 @@
 //
 
 #import <XCTest/XCTest.h>
-#import "../ES_Archive/Server/ESRelativeDate.h"
-#import "../ES_Archive/Server/ESRelativeDate.m"
+#import "../ESArchiveCore/Support/ESRelativeDate.h"
+#import "../ESArchiveCore/Support/ESRelativeDate.m"
 
 @interface ESRelativeDateTests : XCTestCase
 @end

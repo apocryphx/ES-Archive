@@ -8,9 +8,9 @@
 
 #import "ESStdioAppDelegate.h"
 #import "ESEngine.h"
-#import "ESVectorEngine.h"
-#import "ESCoreDataStack.h"
-#import "ESTagJanitor.h"
+#import <ESArchiveCore/ESVectorEngine.h>
+#import <ESArchiveCore/ESCoreDataStack.h>
+#import <ESArchiveCore/ESTagJanitor.h>
 #import "ESStdioStatusItemController.h"
 #import "MCPStdioServer.h"
 #import "ESStdioConnectController.h"

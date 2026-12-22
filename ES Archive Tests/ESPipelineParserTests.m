@@ -16,8 +16,8 @@
 //
 
 #import <XCTest/XCTest.h>
-#import "../ES_Archive/Server/Pipeline/ESPipelineParser.h"
-#import "../ES_Archive/Server/Pipeline/ESPipelineParser.m"
+#import "../ESArchiveCore/Pipeline/ESPipelineParser.h"
+#import "../ESArchiveCore/Pipeline/ESPipelineParser.m"
 
 @interface ESPipelineParserTests : XCTestCase
 @end

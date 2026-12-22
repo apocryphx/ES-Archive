@@ -12,8 +12,8 @@
 #import "ESTagCloudView.h"
 #import "ESColorLUT.h"
 #import "ESForceGraph.h"
-#import "ESVectorEngine.h"
-#import "ESCoreDataStack.h"
+#import <ESArchiveCore/ESVectorEngine.h>
+#import <ESArchiveCore/ESCoreDataStack.h>
 
 static const CGFloat kDetailPanelWidth = 280.0;
 static NSString * const kAllPersonasTitle = @"All (witness)";

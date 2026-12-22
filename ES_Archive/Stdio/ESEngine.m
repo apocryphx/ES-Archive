@@ -8,21 +8,18 @@
 
 #import "ESEngine.h"
 #import "ESCloudKitStatusMonitor.h"
-#import "ESCoreDataStack.h"
 #import "MCPSocketClient.h"
 #import "MCPUnixSocketServer.h"
-#import "ESLog.h"
-#import "ESRequestScope.h"
 #import "ESTagMigration.h"
-#import "ESVectorEngine.h"
-#import "ESDeduplicator.h"
 #import "MCPDispatchProtocol.h"
+#import <ESArchiveCore/ESArchiveCore.h>
 
 NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecomeHostNotification";
 
 @interface ESEngine ()
 @property (strong) NSDictionary<NSString *, id<MCPDispatching>> *dispatchMap;
 @property (strong) ESRequestScope *scope;
+@property (strong, readwrite, nullable) ESArchive *archive;
 // When non-nil, another session hosts the shared engine and we relay to it
 // over the socket instead of hosting Core Data + embedders in this process.
 @property (strong, nullable) MCPSocketClient *remote;
@@ -171,6 +168,23 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
     // Before the container exists, so the one-shot CloudKit Setup event is seen.
     [ESCloudKitStatusMonitor shared];
 
+    // Open ESArchiveCore against the default Mac App Store CloudKit store
+    // (storeURL = nil, cloudKitContainerIdentifier = nil, defaultAuthor = nil
+    // so existing container URL, entitlements, and ESDefaultAuthor Info.plist
+    // key are preserved untouched).
+    ESArchiveConfiguration *cfg = [ESArchiveConfiguration defaultConfiguration];
+    cfg.storeMode = ESArchiveStoreModeCloudKit;
+    cfg.storeURL = nil;
+    cfg.cloudKitContainerIdentifier = nil;
+    cfg.defaultAuthor = nil;
+    cfg.lazyLoadEmbedder = YES;
+
+    NSError *archiveError = nil;
+    self.archive = [ESArchive archiveWithConfiguration:cfg error:&archiveError];
+    if (!self.archive) {
+        NSLog(@"[ESEngine] failed to open ESArchiveCore: %@", archiveError.localizedDescription ?: @"unknown error");
+    }
+
     ESCoreDataStack *stack = [ESCoreDataStack shared];
 
     // One-time tag migration.
@@ -180,11 +194,7 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
     // host reaches this point, so exactly one writer runs it. Idempotent regardless.
     [[ESDeduplicator shared] start];
 
-    // Load the retrieval cache. Despite the name this is cheap — it fetches the
-    // active embedder's vectors into RAM (a few MB); the CoreML model itself still
-    // lazy-loads on the first encode call. Without this, topK: sees an empty cache
-    // and every semantic search returns zero results.
-    [[ESVectorEngine shared] warmCache];
+    // Vector cache was already warmed by +[ESArchive archiveWithConfiguration:error:].
 
     // This session's persona: --author if given, else nil which resolves through
     // +[CDMemory defaultAuthor] to the target's ESDefaultAuthor ("Claude"). Peers

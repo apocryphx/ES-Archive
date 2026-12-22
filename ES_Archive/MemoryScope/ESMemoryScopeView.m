@@ -9,10 +9,10 @@
 #import "ESMemoryScopeView.h"
 #import "ESForceGraph.h"
 #import "ESColorLUT.h"
-#import "ESMemoryNotifications.h"
+#import <ESArchiveCore/ESMemoryNotifications.h>
 #import "ESMemoryScopeDataSource.h"
 #import "ESScopeRenderer.h"
-#import "ESLog.h"
+#import <ESArchiveCore/ESLog.h>
 #import <QuartzCore/QuartzCore.h>
 
 // Drawing model: the view is an update-layer view (wantsUpdateLayer). Each frame

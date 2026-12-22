@@ -10,7 +10,28 @@
 		153FB7413044FD2000B75B4A /* ObjCTokenizer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 153FB7403044FD2000B75B4A /* ObjCTokenizer.framework */; };
 		153FB7423044FD2000B75B4A /* ObjCTokenizer.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 153FB7403044FD2000B75B4A /* ObjCTokenizer.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		15AE1F0630450006000000B4 /* help/ES Archive MCP.help in Resources */ = {isa = PBXBuildFile; fileRef = 15AE1F0530450005000000B4 /* help/ES Archive MCP.help */; };
+		E5C000020000000000000001 /* ESArchiveCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E5C000030000000000000001 /* ESArchiveCore.framework */; };
+		E5C000020000000000000002 /* ESArchiveCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E5C000030000000000000001 /* ESArchiveCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		E5C000020000000000000003 /* ObjCTokenizer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 153FB7403044FD2000B75B4A /* ObjCTokenizer.framework */; };
+		E5C100020000000000000001 /* ESArchiveCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E5C000030000000000000001 /* ESArchiveCore.framework */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E5C000040000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 15786DAC2F55F87F00E136DA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5C000010000000000000001;
+			remoteInfo = ESArchiveCore;
+		};
+		E5C100040000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 15786DAC2F55F87F00E136DA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5C000010000000000000001;
+			remoteInfo = ESArchiveCore;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		151E6E402F9C15DE00369DC2 /* Embed Frameworks */ = {
@@ -18,6 +39,7 @@
 			dstPath = "";
 			dstSubfolder = Frameworks;
 			files = (
+				E5C000020000000000000002 /* ESArchiveCore.framework in Embed Frameworks */,
 				153FB7423044FD2000B75B4A /* ObjCTokenizer.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
@@ -33,17 +55,55 @@
 		153FC9353045069C00B75B4A /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		15786DB42F55F87F00E136DA /* ES Archive MCP.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ES Archive MCP.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		15AE1F0530450005000000B4 /* help/ES Archive MCP.help */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "help/ES Archive MCP.help"; sourceTree = "<group>"; };
+		E5C000030000000000000001 /* ESArchiveCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = ESArchiveCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5C100030000000000000001 /* ESArchiveCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ESArchiveCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		1572997F2F5643B800CDBC0D /* Exceptions for "ES_Archive" folder in "ES Archive MCP" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				"Embedders/embeddinggemma-300m-qat-q4_0-coreml/README.md",
 				MemoryScope/MEMORY_SCOPE.md,
-				"VectorEngine/docs/curve-visualizer.html",
 			);
 			target = 15786DB32F55F87F00E136DA /* ES Archive MCP */;
+		};
+		E5C000050000000000000001 /* Exceptions for "ESArchiveCore" folder in "ESArchiveCore" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Embedders/embeddinggemma-300m-qat-q4_0-coreml/README.md",
+				"VectorEngine/docs/curve-visualizer.html",
+			);
+			publicHeaders = (
+				"Core Data Schema/CDEmbedder.h",
+				"Core Data Schema/CDLink.h",
+				"Core Data Schema/CDMarginalia.h",
+				"Core Data Schema/CDMemory.h",
+				"Core Data Schema/CDMemoryRevision.h",
+				"Core Data Schema/CDReference.h",
+				"Core Data Schema/CDTag.h",
+				"Core Data Schema/CDVector.h",
+				CoreData/ESCoreDataStack.h,
+				CoreData/ESDeduplicator.h,
+				CoreData/ESTagJanitor.h,
+				CoreData/ESUUIDStampedObject.h,
+				CoreData/ESWriteGuard.h,
+				Embedders/ESSummaryEmbedder.h,
+				ESArchiveCore.h,
+				Public/ESArchive.h,
+				Public/ESArchiveConfiguration.h,
+				Public/ESArchiveCoreHost.h,
+				Public/ESArchiveOperation.h,
+				Public/ESArchiveOperationDescriptor.h,
+				Public/ESArchiveOperationRegistry.h,
+				Public/ESArchiveVoiceProfile.h,
+				Public/ESRequestScope.h,
+				Support/ESLog.h,
+				Support/ESMemoryNotifications.h,
+				VectorEngine/ESVectorCacheEntry.h,
+				VectorEngine/ESVectorEngine.h,
+				VectorEngine/ESVectorSearchResult.h,
+			);
+			target = E5C000010000000000000001 /* ESArchiveCore */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -86,6 +146,19 @@
 			path = Testing;
 			sourceTree = "<group>";
 		};
+		E5C000060000000000000001 /* ESArchiveCore */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E5C000050000000000000001 /* Exceptions for "ESArchiveCore" folder in "ESArchiveCore" target */,
+			);
+			path = ESArchiveCore;
+			sourceTree = "<group>";
+		};
+		E5C100060000000000000001 /* ESArchiveCoreTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ESArchiveCoreTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -97,7 +170,20 @@
 		15786DB12F55F87F00E136DA /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				E5C000020000000000000001 /* ESArchiveCore.framework in Frameworks */,
 				153FB7413044FD2000B75B4A /* ObjCTokenizer.framework in Frameworks */,
+			);
+		};
+		E5C000070000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				E5C000020000000000000003 /* ObjCTokenizer.framework in Frameworks */,
+			);
+		};
+		E5C100070000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				E5C100020000000000000001 /* ESArchiveCore.framework in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -128,6 +214,8 @@
 				153FB1F63044FB4700B75B4A /* ES Archive Tests */,
 				153FB1F03044FB1C00B75B4A /* ES-Archive-Info.plist */,
 				153FB0803044FB0200B75B4A /* ES_Archive */,
+				E5C000060000000000000001 /* ESArchiveCore */,
+				E5C100060000000000000001 /* ESArchiveCoreTests */,
 				153FC93E304506FF00B75B4A /* packaging */,
 				153FC9523045072300B75B4A /* skills */,
 				153FC9443045071600B75B4A /* scripts */,
@@ -143,11 +231,21 @@
 			children = (
 				15786DB42F55F87F00E136DA /* ES Archive MCP.app */,
 				153E91822FFF49CE00108E93 /* ES Archive Tests.xctest */,
+				E5C000030000000000000001 /* ESArchiveCore.framework */,
+				E5C100030000000000000001 /* ESArchiveCoreTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
+
+/* Begin PBXHeadersBuildPhase section */
+		E5C000080000000000000001 /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			files = (
+			);
+		};
+/* End PBXHeadersBuildPhase section */
 
 /* Begin PBXNativeTarget section */
 		153E91812FFF49CE00108E93 /* ES Archive Tests */ = {
@@ -178,9 +276,11 @@
 				15786DB22F55F87F00E136DA /* Resources */,
 				15AE1F0930450009000000C1 /* Bundle Claude skills */,
 				151E6E402F9C15DE00369DC2 /* Embed Frameworks */,
-				FACADE000000000000000C01 /* Verify embedder model */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				E5C000090000000000000001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				153FB0803044FB0200B75B4A /* ES_Archive */,
@@ -189,6 +289,47 @@
 			productName = "Electric Sheep";
 			productReference = 15786DB42F55F87F00E136DA /* ES Archive MCP.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E5C000010000000000000001 /* ESArchiveCore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5C000100000000000000001 /* Build configuration list for PBXNativeTarget "ESArchiveCore" */;
+			buildPhases = (
+				E5C000080000000000000001 /* Headers */,
+				E5C0000A0000000000000001 /* Sources */,
+				E5C000070000000000000001 /* Frameworks */,
+				E5C0000B0000000000000001 /* Resources */,
+				FACADE000000000000000C01 /* Verify embedder model */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				E5C000060000000000000001 /* ESArchiveCore */,
+			);
+			name = ESArchiveCore;
+			productName = ESArchiveCore;
+			productReference = E5C000030000000000000001 /* ESArchiveCore.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		E5C100010000000000000001 /* ESArchiveCoreTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5C100100000000000000001 /* Build configuration list for PBXNativeTarget "ESArchiveCoreTests" */;
+			buildPhases = (
+				E5C1000A0000000000000001 /* Sources */,
+				E5C100070000000000000001 /* Frameworks */,
+				E5C1000B0000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E5C100090000000000000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E5C100060000000000000001 /* ESArchiveCoreTests */,
+			);
+			name = ESArchiveCoreTests;
+			productName = ESArchiveCoreTests;
+			productReference = E5C100030000000000000001 /* ESArchiveCoreTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -206,6 +347,12 @@
 					};
 					15786DB32F55F87F00E136DA = {
 						CreatedOnToolsVersion = 26.3;
+					};
+					E5C000010000000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					E5C100010000000000000001 = {
+						CreatedOnToolsVersion = 27.0;
 					};
 				};
 			};
@@ -229,6 +376,8 @@
 			);
 			projectRoot = "";
 			targets = (
+				E5C000010000000000000001 /* ESArchiveCore */,
+				E5C100010000000000000001 /* ESArchiveCoreTests */,
 				15786DB32F55F87F00E136DA /* ES Archive MCP */,
 				153E91812FFF49CE00108E93 /* ES Archive Tests */,
 			);
@@ -245,6 +394,16 @@
 			isa = PBXResourcesBuildPhase;
 			files = (
 				15AE1F0630450006000000B4 /* help/ES Archive MCP.help in Resources */,
+			);
+		};
+		E5C0000B0000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		E5C1000B0000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
 			);
 		};
 /* End PBXResourcesBuildPhase section */
@@ -339,7 +498,30 @@
 			files = (
 			);
 		};
+		E5C0000A0000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		E5C1000A0000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E5C000090000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5C000010000000000000001 /* ESArchiveCore */;
+			targetProxy = E5C000040000000000000001 /* PBXContainerItemProxy */;
+		};
+		E5C100090000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5C000010000000000000001 /* ESArchiveCore */;
+			targetProxy = E5C100040000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		153E91882FFF49CE00108E93 /* Debug configuration for PBXNativeTarget "ES Archive Tests" */ = {
@@ -627,6 +809,122 @@
 			};
 			name = Release;
 		};
+		E5C000110000000000000001 /* Debug configuration for PBXNativeTarget "ESArchiveCore" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DEVELOPMENT_TEAM = 2PYWYF3C55;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_MODULE_VERIFIER = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"ACCELERATE_NEW_LAPACK=1",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
+				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
+				PRODUCT_BUNDLE_IDENTIFIER = com.elarity.ESArchiveCore;
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		E5C000120000000000000001 /* Release configuration for PBXNativeTarget "ESArchiveCore" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DEVELOPMENT_TEAM = 2PYWYF3C55;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_MODULE_VERIFIER = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"ACCELERATE_NEW_LAPACK=1",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
+				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
+				PRODUCT_BUNDLE_IDENTIFIER = com.elarity.ESArchiveCore;
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		E5C100110000000000000001 /* Debug configuration for PBXNativeTarget "ESArchiveCoreTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2PYWYF3C55;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.elarity.ESArchiveCoreTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Debug;
+		};
+		E5C100120000000000000001 /* Release configuration for PBXNativeTarget "ESArchiveCoreTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2PYWYF3C55;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.elarity.ESArchiveCoreTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -651,6 +949,22 @@
 			buildConfigurations = (
 				15786DE02F55F87F00E136DA /* Debug configuration for PBXNativeTarget "ES Archive MCP" */,
 				15786DE12F55F87F00E136DA /* Release configuration for PBXNativeTarget "ES Archive MCP" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		E5C000100000000000000001 /* Build configuration list for PBXNativeTarget "ESArchiveCore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5C000110000000000000001 /* Debug configuration for PBXNativeTarget "ESArchiveCore" */,
+				E5C000120000000000000001 /* Release configuration for PBXNativeTarget "ESArchiveCore" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		E5C100100000000000000001 /* Build configuration list for PBXNativeTarget "ESArchiveCoreTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5C100110000000000000001 /* Debug configuration for PBXNativeTarget "ESArchiveCoreTests" */,
+				E5C100120000000000000001 /* Release configuration for PBXNativeTarget "ESArchiveCoreTests" */,
 			);
 			defaultConfigurationName = Release;
 		};

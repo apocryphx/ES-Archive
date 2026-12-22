@@ -7,7 +7,7 @@
 //
 
 #import "MCPSocketClient.h"
-#import "ESLog.h"
+#import <ESArchiveCore/ESLog.h>
 #import "ESEngineSocket.h"
 
 #import <sys/socket.h>

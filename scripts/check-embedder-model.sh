@@ -2,7 +2,7 @@
 #
 # check-embedder-model.sh — build-phase guard for the embedder model.
 #
-# The EmbeddingGemma model lives in a git submodule (ES_Archive/Embedders/
+# The EmbeddingGemma model lives in a git submodule (ESArchiveCore/Embedders/
 # embeddinggemma-300m-qat-q4_0-coreml, hosted on Hugging Face via LFS). A clone
 # made without --recurse-submodules leaves that directory empty, so the build
 # produces an .app WITHOUT the model — and the engine then fails SILENTLY at
@@ -18,7 +18,7 @@
 set -u
 
 RES="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
-SRC="${SRCROOT}/ES_Archive/Embedders/embeddinggemma-300m-qat-q4_0-coreml"
+SRC="${SRCROOT}/ESArchiveCore/Embedders/embeddinggemma-300m-qat-q4_0-coreml"
 
 status=0
 require() {

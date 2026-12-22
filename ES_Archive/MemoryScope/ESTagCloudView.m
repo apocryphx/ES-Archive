@@ -7,9 +7,9 @@
 //
 
 #import "ESTagCloudView.h"
-#import "ESCoreDataStack.h"
-#import "CDTag.h"
-#import "CDMemory.h"
+#import <ESArchiveCore/ESCoreDataStack.h>
+#import <ESArchiveCore/CDTag.h>
+#import <ESArchiveCore/CDMemory.h>
 
 #pragma mark - Constants
 

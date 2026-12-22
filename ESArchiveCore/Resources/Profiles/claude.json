@@ -1,0 +1,7 @@
+{
+  "name": "claude",
+  "extends": "default",
+  "schemaStyle": "full",
+  "responseStyle": "full",
+  "tools": {}
+}

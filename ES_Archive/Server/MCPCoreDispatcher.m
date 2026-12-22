@@ -9,7 +9,7 @@
 //
 
 #import "MCPCoreDispatcher.h"
-#import "ESLog.h"
+#import <ESArchiveCore/ESLog.h>
 
 @implementation MCPCoreDispatcher
 

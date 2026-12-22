@@ -9,11 +9,16 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${TMPDIR:-/tmp}/es-uds-test.$$"
+TMPINC="${TMPDIR:-/tmp}/es-uds-inc.$$"
+trap 'rm -rf "$OUT" "$TMPINC"' EXIT
+mkdir -p "$TMPINC"
+ln -s "$ROOT/ESArchiveCore/Support" "$TMPINC/ESArchiveCore"
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export DEVELOPER_DIR
 
 xcrun --sdk macosx clang \
   -fobjc-arc -O0 -g -Wall \
+  -I "$TMPINC" \
   -I "$ROOT/ES_Archive" \
   -I "$ROOT/ES_Archive/Server" \
   -I "$ROOT/ES_Archive/Stdio" \
@@ -22,10 +27,7 @@ xcrun --sdk macosx clang \
   "$ROOT/ES_Archive/Server/MCPUnixSocketServer.m" \
   "$ROOT/ES_Archive/Server/ESEngineSocket.m" \
   "$ROOT/ES_Archive/Stdio/MCPSocketClient.m" \
-  "$ROOT/ES_Archive/ESLog.m" \
+  "$ROOT/ESArchiveCore/Support/ESLog.m" \
   -framework Foundation
 
 "$OUT"
-status=$?
-rm -f "$OUT"
-exit $status

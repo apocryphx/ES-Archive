@@ -7,8 +7,8 @@
 //
 
 #import "ESBackupArchive.h"
-#import "CDMemory.h"
-#import "CDLink.h"
+#import <ESArchiveCore/CDMemory.h>
+#import <ESArchiveCore/CDLink.h>
 
 const int32_t ESBackupArchiveCurrentSchemaVersion = 1;
 

@@ -7,10 +7,10 @@
 //
 
 #import "ESGraphBuilder.h"
-#import "ESCoreDataStack.h"
-#import "ESVectorEngine.h"
-#import "ESVectorCacheEntry.h"
-#import "ESLog.h"
+#import <ESArchiveCore/ESCoreDataStack.h>
+#import <ESArchiveCore/ESVectorEngine.h>
+#import <ESArchiveCore/ESVectorCacheEntry.h>
+#import <ESArchiveCore/ESLog.h>
 #import <Accelerate/Accelerate.h>
 
 // Rows of the query block per matrix product. 256 rows x 70K columns x 4 bytes

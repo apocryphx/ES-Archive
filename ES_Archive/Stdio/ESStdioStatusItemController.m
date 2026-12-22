@@ -9,7 +9,7 @@
 #import "ESStdioStatusItemController.h"
 #import "ESStdioAppDelegate.h"   // Back Up / Restore / Show Archive Scope selectors
 #import "ESApplicationSettingsController.h"
-#import "ESCoreDataStack.h"
+#import <ESArchiveCore/ESCoreDataStack.h>
 #import "ESOnboardingWindowController.h"
 
 @interface ESStdioStatusItemController () <NSMenuDelegate>

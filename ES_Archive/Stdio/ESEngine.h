@@ -23,6 +23,8 @@
 
 #import <Foundation/Foundation.h>
 
+@class ESArchive;
+
 NS_ASSUME_NONNULL_BEGIN
 
 /// Posted on the main queue when a process that started as a relay re-elects and
@@ -63,6 +65,10 @@ extern NSNotificationName const ESEngineDidBecomeHostNotification;
 /// that feeds them (see
 /// design-decisions/uds-adaptation-from-template.md).
 @property (nonatomic, readonly) BOOL servesLocally;
+
+/// The open ESArchiveCore facade when serving locally. nil while relaying or
+/// before -loadEngineIfNeeded runs.
+@property (nonatomic, readonly, strong, nullable) ESArchive *archive;
 
 /// Handle one parsed JSON-RPC envelope. Returns the full response
 /// envelope ({jsonrpc, id, result|error}), or nil for messages that

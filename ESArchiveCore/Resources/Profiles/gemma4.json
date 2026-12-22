@@ -1,0 +1,64 @@
+{
+  "name": "gemma4",
+  "extends": "default",
+  "schemaStyle": "compact",
+  "responseStyle": "compact",
+  "include": [
+    "archive_search",
+    "archive_read",
+    "archive_store",
+    "archive_update",
+    "archive_link",
+    "archive_cli"
+  ],
+  "tools": {
+    "archive_search": {
+      "description": "Semantic search over archive summaries. Pass a natural-language concept query; use tags to filter by proper noun.",
+      "params": {
+        "query": "Concept query to search for.",
+        "limit": "Max results (default 10).",
+        "focus": "Temporal decay preset: day, week, month, or none.",
+        "tags": "Filter to entries having any of these tags."
+      }
+    },
+    "archive_read": {
+      "description": "Read the full body, tags, and links of one archive entry by exact title.",
+      "params": {
+        "title": "Exact entry title.",
+        "index": "Candidate index if a prior lookup was ambiguous."
+      },
+      "hideParams": ["author"]
+    },
+    "archive_store": {
+      "description": "Create a new archive entry. First line of body becomes the title; summary is used for semantic search.",
+      "params": {
+        "body": "Full entry text. First line is the title.",
+        "summary": "1-3 sentence summary used for semantic search."
+      },
+      "hideParams": ["author"]
+    },
+    "archive_update": {
+      "description": "Update an existing archive entry by title (replace body, or set append=true to append).",
+      "params": {
+        "title": "Exact title of the entry to update.",
+        "body": "New or appended content.",
+        "append": "Set true to append instead of replacing."
+      },
+      "hideParams": ["author"]
+    },
+    "archive_link": {
+      "description": "Create a directional edge between two archive entries by title.",
+      "params": {
+        "sourceTitle": "Source entry title.",
+        "targetTitle": "Target entry title.",
+        "edge": "Short relationship verb (e.g. extends, contradicts, answers)."
+      }
+    },
+    "archive_cli": {
+      "description": "Run a composable archive pipeline expression (e.g. 'lfind --tag project | head 10', or 'man').",
+      "params": {
+        "expression": "Pipeline expression string."
+      }
+    }
+  }
+}

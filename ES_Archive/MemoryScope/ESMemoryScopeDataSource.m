@@ -9,12 +9,12 @@
 #import "ESMemoryScopeDataSource.h"
 #import "ESForceGraph.h"
 #import "ESGraphBuilder.h"
-#import "ESCoreDataStack.h"
-#import "ESVectorEngine.h"
-#import "ESVectorSearchResult.h"
-#import "CDMemory.h"
-#import "CDVector.h"
-#import "CDLink.h"
+#import <ESArchiveCore/ESCoreDataStack.h>
+#import <ESArchiveCore/ESVectorEngine.h>
+#import <ESArchiveCore/ESVectorSearchResult.h>
+#import <ESArchiveCore/CDMemory.h>
+#import <ESArchiveCore/CDVector.h>
+#import <ESArchiveCore/CDLink.h>
 
 NSNotificationName const ESGraphDidUpdateNotification = @"ESGraphDidUpdate";
 

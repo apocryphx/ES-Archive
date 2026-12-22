@@ -8,17 +8,17 @@
 
 #import "ESBackupManager.h"
 #import "ESBackupArchive.h"
-#import "ESCoreDataStack.h"
-#import "ESLog.h"
+#import <ESArchiveCore/ESCoreDataStack.h>
+#import <ESArchiveCore/ESLog.h>
 
-#import "CDMemory.h"
-#import "CDMemoryRevision.h"
-#import "CDLink.h"
-#import "CDTag.h"
-#import "CDMarginalia.h"
-#import "CDReference.h"
-#import "CDVector.h"
-#import "ESVectorEngine.h"
+#import <ESArchiveCore/CDMemory.h>
+#import <ESArchiveCore/CDMemoryRevision.h>
+#import <ESArchiveCore/CDLink.h>
+#import <ESArchiveCore/CDTag.h>
+#import <ESArchiveCore/CDMarginalia.h>
+#import <ESArchiveCore/CDReference.h>
+#import <ESArchiveCore/CDVector.h>
+#import <ESArchiveCore/ESVectorEngine.h>
 
 NSString *const ESBackupManagerErrorDomain = @"ESBackupManagerErrorDomain";
 
