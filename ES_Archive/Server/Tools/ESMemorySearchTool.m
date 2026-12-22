@@ -52,6 +52,10 @@
                     @"type": @"array",
                     @"description": @"Restrict ranking to entries carrying ANY of these tags (OR semantics, case-insensitive). Use this when a proper noun is load-bearing — e.g. 'review entries about Illucida' → tags:[\"Illucida\"]. Leave absent for unfiltered search.",
                     @"items": @{@"type": @"string"}
+                },
+                @"author": @{
+                    @"type": @"string",
+                    @"description": @"Optional author scope to search another persona's archive (read-only). Defaults to this connection's author."
                 }
             },
             @"required": @[@"query"]
@@ -101,16 +105,16 @@
         if (tagNames.count == 0) tagNames = nil;
     }
 
-    // Persona scope is ALWAYS applied: vector search is constrained to the
-    // connecting persona's own memories (their "similar" stays their own).
-    // The set is the intersection of (author == me) AND (tags), so the global
-    // unscoped search path no longer exists.
+    // Persona scope is ALWAYS applied: defaults to the connecting persona,
+    // or the explicitly requested read-only author.
+    NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
+                                                       explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
     NSSet<NSManagedObjectID *> *allowedVectorIDs = nil;
     {
         NSManagedObjectContext *ctx = store.viewContext;
 
         NSMutableArray<NSPredicate *> *preds = [NSMutableArray array];
-        [preds addObject:[ESMemoryToolBase scopePredicateForAuthor:scope.author]];
+        [preds addObject:[ESMemoryToolBase scopePredicateForAuthor:readAuthor]];
 
         if (tagNames) {
             // Resolve each name case-insensitively via findByName: (==[cd]),

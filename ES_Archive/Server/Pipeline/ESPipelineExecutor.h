@@ -47,13 +47,19 @@ NSArray<Class> *ESPipelineRegisteredFilterClasses(void);
 /// Error shape:
 ///   { "error": "...", "message": "...", "pipeline": "..." }
 ///
-/// `scopeAuthor` is the connecting persona's identity. The executor seeds the
-/// initial population with that persona's memories, so every filter that
-/// respects `prior` (all of them) inherits the scope structurally, and the
-/// final population is intersected with the scope as a backstop. An explicit
-/// `lfind --author` that differs from `scopeAuthor` is rejected.
+/// `scopeAuthor` is the connecting persona's identity. By default, the executor
+/// seeds the initial population with `scopeAuthor`'s memories and bounds every
+/// stage to it. Read-only pipelines may inspect another persona by passing
+/// `explicitAuthor` (or `lfind --author`); pipelines containing any mutating
+/// stage (tag, untag) against an author other than `scopeAuthor` are rejected
+/// with `scope_violation`.
 NSDictionary *ESPipelineExecute(NSArray<NSDictionary *> *stages,
                                  NSManagedObjectContext *ctx,
                                  NSString *scopeAuthor);
+
+NSDictionary *ESPipelineExecuteWithAuthor(NSArray<NSDictionary *> *stages,
+                                           NSManagedObjectContext *ctx,
+                                           NSString *scopeAuthor,
+                                           NSString * _Nullable explicitAuthor);
 
 NS_ASSUME_NONNULL_END

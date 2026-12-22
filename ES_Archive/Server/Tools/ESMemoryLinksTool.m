@@ -29,7 +29,7 @@
             @"type": @"object",
             @"properties": @{
                 @"title": @{@"type": @"string", @"description": @"Entry title."},
-                @"author": @{@"type": @"string", @"description": @"Disambiguation."},
+                @"author": @{@"type": @"string", @"description": @"Optional author scope to inspect links in another persona's archive (read-only). Defaults to this connection's author."},
                 @"index": @{@"description": @"Disambiguation index from ambiguous response.", @"oneOf": @[@{@"type": @"integer"}, @{@"type": @"string"}]},
                 @"edge_filter": @{
                     @"type": @"array",
@@ -48,9 +48,11 @@
                                  error:(NSError **)error {
 
     NSManagedObjectContext *ctx = store.viewContext;
+    NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
+                                                       explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
     CDMemoryLookupResult *lookup = [CDMemoryLookup findScopedMemoryWithTitle:arguments[@"title"]
-                                                                scopeAuthor:scope.author
-                                                              disambiguator:arguments[@"author"]
+                                                                scopeAuthor:readAuthor
+                                                              disambiguator:nil
                                                                       index:arguments[@"index"]
                                                                     context:ctx];
 

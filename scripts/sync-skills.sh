@@ -2,6 +2,7 @@
 # Deploy the canonical skill files to the local skill folders:
 #   skills/claude/es-archive-*/SKILL.md → Claude (Code, Desktop, claude.ai packages)
 #   skills/codex/*/                     → Codex (~/.codex/skills)
+#   skills/gemini/*/                    → Gemini / Antigravity (~/.gemini/config/skills)
 #
 # The repo is the source of truth — see skills/README.md. Run this after any
 # edit to a SKILL.md here. Re-uploading .skill packages to claude.ai (if the
@@ -11,6 +12,7 @@ set -euo pipefail
 
 REPO_SKILLS="$(cd "$(dirname "$0")/../skills/claude" && pwd)"
 CODEX_SKILLS_SRC="$(cd "$(dirname "$0")/../skills/codex" && pwd)"
+GEMINI_SKILLS_SRC="$(cd "$(dirname "$0")/../skills/gemini" && pwd)"
 TARGETS=("$HOME/Claude/Skills" "$HOME/Documents/Claude/Skills")
 
 for target in "${TARGETS[@]}"; do
@@ -50,4 +52,17 @@ if [[ -d "$CX_SKILLS" ]]; then
     done
 else
     echo "skip (missing): $CX_SKILLS"
+fi
+
+# Gemini / Antigravity discovers global skills from ~/.gemini/config/skills.
+GM_SKILLS="$HOME/.gemini/config/skills"
+if [[ -d "$GM_SKILLS" ]]; then
+    for src in "$GEMINI_SKILLS_SRC"/*/; do
+        name="$(basename "$src")"
+        mkdir -p "$GM_SKILLS/$name"
+        rsync -a --delete "$src" "$GM_SKILLS/$name/"
+        echo "deployed $name -> $GM_SKILLS"
+    done
+else
+    echo "skip (missing): $GM_SKILLS"
 fi

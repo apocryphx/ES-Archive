@@ -22,6 +22,7 @@
 #import "CDMemoryRevision.h"
 #import "CDMemoryRevision+CoreDataProperties.h"
 #import "CDMemoryLookup.h"
+#import "ESMemoryToolBase.h"
 #import "DiffMatchPatch.h"
 #import "DiffMatchPatchInternals.h"
 #import "DMDiff.h"
@@ -48,7 +49,7 @@
             @"type": @"object",
             @"properties": @{
                 @"title": @{@"type": @"string", @"description": @"Entry title."},
-                @"author": @{@"type": @"string", @"description": @"Disambiguation."},
+                @"author": @{@"type": @"string", @"description": @"Optional author scope to inspect revisions in another persona's archive (read-only). Defaults to this connection's author."},
                 @"index": @{@"description": @"Disambiguation index from ambiguous response.", @"oneOf": @[@{@"type": @"integer"}, @{@"type": @"string"}]},
                 @"format": @{@"type": @"string", @"enum": @[@"full", @"delta"], @"description": @"full (default): complete snapshot bodies. delta: one compact line-diff per edit."}
             },
@@ -136,9 +137,11 @@ static NSArray<NSString *> *ESMetadataChanges(CDMemory *from, CDMemory *to,
                                  error:(NSError **)error {
 
     NSManagedObjectContext *ctx = store.viewContext;
+    NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
+                                                       explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
     CDMemoryLookupResult *lookup = [CDMemoryLookup findScopedMemoryWithTitle:arguments[@"title"]
-                                                  scopeAuthor:scope.author
-                                                disambiguator:arguments[@"author"]
+                                                  scopeAuthor:readAuthor
+                                                disambiguator:nil
                                                         index:arguments[@"index"]
                                                       context:ctx];
 

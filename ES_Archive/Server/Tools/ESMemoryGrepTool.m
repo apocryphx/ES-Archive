@@ -34,7 +34,7 @@
             @"type": @"object",
             @"properties": @{
                 @"title":            @{@"type": @"string", @"description": @"Entry title. Omit to search the entire corpus."},
-                @"author":           @{@"type": @"string", @"description": @"Disambiguation. Single-entry mode only."},
+                @"author":           @{@"type": @"string", @"description": @"Optional author scope to grep another persona's archive (read-only). Defaults to this connection's author."},
                 @"index":            @{@"description": @"Disambiguation index from ambiguous response. Single-entry mode only.", @"oneOf": @[@{@"type": @"integer"}, @{@"type": @"string"}]},
                 @"tags":             @{@"type": @"array", @"items": @{@"type": @"string"}, @"description": @"Restrict corpus search to entries carrying ANY of these tags (OR semantics, case-insensitive). Ignored when `title` is provided."},
                 @"pattern":          @{@"type": @"string", @"description": @"Substring or ICU regex."},
@@ -166,6 +166,8 @@ static NSString *LineContent(NSString *text, NSArray<NSNumber *> *starts, NSUInt
     // Mode selection: title provided → single-memory; absent → corpus.
     NSString *titleArg = [ESMemoryToolBase stringFromArgs:arguments key:@"title"];
     BOOL corpusMode = (titleArg.length == 0);
+    NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
+                                                       explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
 
     // Tag filter (corpus mode only).
     NSArray *rawTags = [ESMemoryToolBase arrayFromArgs:arguments key:@"tags"];
@@ -197,8 +199,8 @@ static NSString *LineContent(NSString *text, NSArray<NSNumber *> *starts, NSUInt
 
         if (!corpusMode) {
             lookup = [CDMemoryLookup findScopedMemoryWithTitle:titleArg
-                                                   scopeAuthor:scope.author
-                                                 disambiguator:arguments[@"author"]
+                                                   scopeAuthor:readAuthor
+                                                 disambiguator:nil
                                                          index:arguments[@"index"]
                                                        context:ctx];
             if (lookup.status != CDMemoryLookupFound) return;
@@ -228,7 +230,7 @@ static NSString *LineContent(NSString *text, NSArray<NSNumber *> *starts, NSUInt
             fetch.includesSubentities = NO;
             // Persona scope first, then the optional tag filter.
             NSMutableArray<NSPredicate *> *gPreds = [NSMutableArray array];
-            [gPreds addObject:[ESMemoryToolBase scopePredicateForAuthor:scope.author]];
+            [gPreds addObject:[ESMemoryToolBase scopePredicateForAuthor:readAuthor]];
             if (resolvedTags) {
                 [gPreds addObject:[NSPredicate predicateWithFormat:@"ANY tags IN %@", resolvedTags]];
             }

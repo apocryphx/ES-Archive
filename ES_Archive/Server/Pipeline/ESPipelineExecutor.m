@@ -326,6 +326,13 @@ static void EmitFusionDiagnostic(NSArray<id<ESPipelineFilter>> *filters,
 NSDictionary *ESPipelineExecute(NSArray<NSDictionary *> *stages,
                                  NSManagedObjectContext *ctx,
                                  NSString *scopeAuthor) {
+    return ESPipelineExecuteWithAuthor(stages, ctx, scopeAuthor, nil);
+}
+
+NSDictionary *ESPipelineExecuteWithAuthor(NSArray<NSDictionary *> *stages,
+                                           NSManagedObjectContext *ctx,
+                                           NSString *scopeAuthor,
+                                           NSString * _Nullable explicitAuthor) {
     if (![stages isKindOfClass:NSArray.class] || stages.count == 0) {
         return @{
             @"error":   @"empty_pipeline",
@@ -333,26 +340,16 @@ NSDictionary *ESPipelineExecute(NSArray<NSDictionary *> *stages,
         };
     }
 
-    // Compute the persona-scoped population once. This both (a) seeds `prior`
-    // so every filter is bounded to the persona's own memories, and (b) serves
-    // as the backstop the final population is intersected against — so even a
-    // filter that ignored `prior` cannot leak another persona's memory.
-    NSSet<NSManagedObjectID *> *scopeSet = nil;
-    {
-        NSFetchRequest *sfetch = [NSFetchRequest fetchRequestWithEntityName:@"CDMemory"];
-        sfetch.includesSubentities = NO;
-        sfetch.resultType = NSManagedObjectIDResultType;
-        sfetch.predicate = [ESMemoryToolBase scopePredicateForAuthor:scopeAuthor];
-        NSArray<NSManagedObjectID *> *sids = [ctx executeFetchRequest:sfetch error:nil] ?: @[];
-        scopeSet = [NSSet setWithArray:sids];
-    }
-
     // Pass 1: parse and instantiate every filter. Surfaces malformed-stage,
-    // unknown-command, and invalid-argument errors before any work runs.
+    // unknown-command, invalid-argument, and cross-persona mutation errors
+    // before any work runs.
     NSMutableArray<ESPipelineStage *> *parsedStages =
         [NSMutableArray arrayWithCapacity:stages.count];
     NSMutableArray<id<ESPipelineFilter>> *filters =
         [NSMutableArray arrayWithCapacity:stages.count];
+
+    NSString *requestedAuthor = (explicitAuthor.length > 0) ? explicitAuthor : nil;
+    NSString *mutatingStageName = nil;
 
     for (NSUInteger idx = 0; idx < stages.count; idx++) {
         NSDictionary *stageDict = stages[idx];
@@ -374,18 +371,22 @@ NSDictionary *ESPipelineExecute(NSArray<NSDictionary *> *stages,
                     stage.name],
             };
         }
-        // A persona may only scope to its own author. An explicit --author that
-        // differs from the connection's scope is an attempt to read across
-        // personas — reject loudly (the seeded scope would also make it return
-        // nothing, but a clear error beats silent emptiness).
+        if ([filterClass respondsToSelector:@selector(isMutatingFilter)] &&
+            [filterClass isMutatingFilter]) {
+            mutatingStageName = stage.name;
+        }
         id flagAuthor = stage.flags[@"author"];
-        if ([flagAuthor isKindOfClass:NSString.class] && [(NSString *)flagAuthor length] > 0 &&
-            ![(NSString *)flagAuthor isEqualToString:scopeAuthor]) {
-            return @{
-                @"error":   @"scope_violation",
-                @"message": [NSString stringWithFormat:
-                    @"--author '%@' is outside this connection's scope.", flagAuthor],
-            };
+        if ([flagAuthor isKindOfClass:NSString.class] && [(NSString *)flagAuthor length] > 0) {
+            NSString *fa = (NSString *)flagAuthor;
+            if (requestedAuthor && ![requestedAuthor isEqualToString:fa]) {
+                return @{
+                    @"error":   @"invalid_arguments",
+                    @"message": [NSString stringWithFormat:
+                        @"conflicting --author values in pipeline ('%@' vs '%@').",
+                        requestedAuthor, fa],
+                };
+            }
+            requestedAuthor = fa;
         }
         NSError *initErr = nil;
         id<ESPipelineFilter> filter = [(id)[filterClass alloc] initWithStage:stage error:&initErr];
@@ -397,10 +398,41 @@ NSDictionary *ESPipelineExecute(NSArray<NSDictionary *> *stages,
             };
         }
         [parsedStages addObject:stage];
-        if ([filter respondsToSelector:@selector(setScopeAuthor:)]) {
-            [filter setScopeAuthor:scopeAuthor];
-        }
         [filters addObject:filter];
+    }
+
+    // Resolve effective read author: explicit request (top-level `author` or
+    // stage `--author`) › connection's scopeAuthor. Mutating pipelines (tag /
+    // untag) are strictly restricted to the connection's own scopeAuthor.
+    NSString *effectiveAuthor = [ESMemoryToolBase readAuthorForScope:scopeAuthor
+                                                            explicit:requestedAuthor];
+    if (mutatingStageName && ![effectiveAuthor isEqualToString:scopeAuthor]) {
+        return @{
+            @"error":   @"scope_violation",
+            @"message": [NSString stringWithFormat:
+                @"cannot run mutating stage '%@' against --author '%@' outside this connection's scope.",
+                mutatingStageName, effectiveAuthor],
+        };
+    }
+
+    for (id<ESPipelineFilter> filter in filters) {
+        if ([filter respondsToSelector:@selector(setScopeAuthor:)]) {
+            [filter setScopeAuthor:effectiveAuthor];
+        }
+    }
+
+    // Compute the persona-scoped population once for `effectiveAuthor`. This
+    // both (a) seeds `prior` so every filter is bounded to that persona's
+    // memories, and (b) serves as the backstop every stage's result is
+    // intersected against.
+    NSSet<NSManagedObjectID *> *scopeSet = nil;
+    {
+        NSFetchRequest *sfetch = [NSFetchRequest fetchRequestWithEntityName:@"CDMemory"];
+        sfetch.includesSubentities = NO;
+        sfetch.resultType = NSManagedObjectIDResultType;
+        sfetch.predicate = [ESMemoryToolBase scopePredicateForAuthor:effectiveAuthor];
+        NSArray<NSManagedObjectID *> *sids = [ctx executeFetchRequest:sfetch error:nil] ?: @[];
+        scopeSet = [NSSet setWithArray:sids];
     }
 
     // Pass 2: execute, fusing contiguous fusable runs into single fetches.

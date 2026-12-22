@@ -11,13 +11,14 @@
 //
 
 #import "ESMemoryAuthorListTool.h"
+#import "CDMemory.h"
 
 @implementation ESMemoryAuthorListTool
 
 + (NSDictionary *)requestJSON {
     return @{
         @"name": @"archive_author_list",
-        @"description": @"List the author identity in scope for this connection. Use this name as the value for the author disambiguation parameter.",
+        @"description": @"List all authors present in the Archive along with this connection's current author scope. Any listed author can be passed to read-only tools via the `author` parameter.",
         @"annotations": @{
             @"readOnlyHint": @YES,
             @"destructiveHint": @NO
@@ -35,13 +36,34 @@
                                  scope:(ESRequestScope *)scope
                                  error:(NSError **)error {
 
-    // Under strict per-persona scoping the global distinct-author roster would
-    // disclose the existence and names of other personas — itself private — and
-    // is no longer actionable (those authors aren't readable from this port).
-    // Return only the persona in scope. The global list lives behind the
-    // unscoped maintenance surface, not here.
-    NSArray *authors = scope.author.length > 0 ? @[scope.author] : @[];
+    NSManagedObjectContext *ctx = store.viewContext;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:@"CDMemory"];
+    fetch.includesSubentities = NO;
+    fetch.resultType = NSDictionaryResultType;
+    fetch.propertiesToFetch = @[@"author"];
+    fetch.returnsDistinctResults = YES;
+
+    NSError *fetchError = nil;
+    NSArray<NSDictionary *> *rows = [ctx executeFetchRequest:fetch error:&fetchError];
+    if (fetchError) {
+        if (error) *error = fetchError;
+        return nil;
+    }
+
+    NSMutableSet<NSString *> *authorSet = [NSMutableSet set];
+    for (NSDictionary *row in rows) {
+        NSString *a = row[@"author"];
+        if ([a isKindOfClass:NSString.class] && a.length > 0) {
+            [authorSet addObject:a];
+        }
+    }
+    if (scope.author.length > 0) {
+        [authorSet addObject:scope.author];
+    }
+
+    NSArray<NSString *> *authors = [[authorSet allObjects] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
     return @{
+        @"current": scope.author ?: @"",
         @"authors": authors,
         @"count": @(authors.count)
     };

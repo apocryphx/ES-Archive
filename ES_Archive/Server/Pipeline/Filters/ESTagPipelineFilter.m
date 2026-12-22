@@ -18,6 +18,7 @@
 }
 
 + (NSString *)commandName { return @"tag"; }
++ (BOOL)isMutatingFilter { return YES; }
 
 - (instancetype)initWithStage:(ESPipelineStage *)stage error:(NSError **)errOut {
     self = [super init];

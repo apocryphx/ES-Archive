@@ -187,6 +187,48 @@ try:
     ok(sorted(titles(c)) == ["A entry 0", "A entry 1", "A entry 2"], f"A: piped cat still reads the population (got {titles(c)})")
     c = A.tool("archive_cli", expression='grep "A entry 0" --title | cat "A entry 2"')
     ok(titles(c) == ["A entry 2"], f"A: a title given to cat wins over the piped population (got {titles(c)})")
+
+    print("[phase 8] cross-author read-only access works; cross-author writes stay blocked")
+    al = B.tool("archive_author_list")
+    ok(al.get("current") == "B" and set(al.get("authors") or []) >= {"A", "B"},
+       f"B: archive_author_list lists A and B with current=B (got {al})")
+
+    # Read A's entry from B without incrementing A's accessCount.
+    rb_read = B.tool("archive_read", title="A entry 0", author="A")
+    ok(rb_read.get("title") == "A entry 0" and rb_read.get("author") == "A",
+       f"B: archive_read with author=A reads A's entry (got {rb_read.get('title')}/{rb_read.get('author')})")
+    ok(rb_read.get("accessCount") == 0,
+       f"B: cross-author archive_read does not bump A's accessCount (got {rb_read.get('accessCount')})")
+
+    # Direct read-only tools with author=A.
+    tl = B.tool("archive_timeline", author="A", limit=10)
+    ok(tl.get("count") == 5, f"B: archive_timeline(author=A) sees A's 5 entries (got {tl.get('count')})")
+    gr = B.tool("archive_grep", pattern="Body of A", author="A", output_mode="files_with_matches")
+    ok(len(gr.get("results") or []) == 3, f"B: archive_grep(author=A) matches A's 3 entries (got {len(gr.get('results') or [])})")
+    sr = B.tool("archive_search", query="Author A's entry", author="A", limit=5)
+    ok(sr.get("count", 0) > 0, f"B: archive_search(author=A) finds A's entries (got {sr.get('count')})")
+    dc = B.tool("archive_discover", mode="popular", author="A", limit=5)
+    ok(dc.get("count") == 5, f"B: archive_discover(author=A) sees A's 5 entries (got {dc.get('count')})")
+
+    # Read-only pipelines with --author A and top-level author="A".
+    p1 = B.tool("archive_cli", expression="lfind --author A | wc")
+    ok(p1.get("count") == 5, f"B: lfind --author A | wc sees 5 (got {p1.get('count')})")
+    p2 = B.tool("archive_cli", expression='cat "A entry 1"', author="A")
+    ok(titles(p2) == ["A entry 1"], f"B: archive_cli(cat, author=A) reads A entry 1 (got {titles(p2)})")
+
+    # Mutating pipelines against another author are rejected.
+    m1 = B.tool("archive_cli", expression="lfind --author A | tag scope-drill")
+    ok(m1.get("error") == "scope_violation", f"B: lfind --author A | tag is rejected ({m1.get('error')})")
+    m2 = B.tool("archive_cli", expression="sort recent | head 1 | tag scope-drill", author="A")
+    ok(m2.get("error") == "scope_violation", f"B: archive_cli(tag, author=A) is rejected ({m2.get('error')})")
+    ta_after = A.tool("archive_tagged", tag="scope-drill")
+    ok(ta_after.get("count") == 0, f"A: still has 0 tagged entries after rejected cross-author tag (got {ta_after.get('count')})")
+
+    # Direct mutating tools cannot touch A's entries even if author="A" is passed.
+    upd = B.tool("archive_update", title="A entry 0", author="A", body="A entry 0\nMutated by B")
+    ok(upd.get("status") == "not_found", f"B: archive_update(author=A) cannot modify A's entry ({upd.get('status')})")
+    ers = B.tool("archive_erase", title="A entry 0", author="A")
+    ok(ers.get("status") == "not_found", f"B: archive_erase(author=A) cannot erase A's entry ({ers.get('status')})")
 finally:
     for p in (B, A):
         if p: p.kill()

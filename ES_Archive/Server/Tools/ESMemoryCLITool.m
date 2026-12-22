@@ -8,6 +8,7 @@
 
 #import "ESMemoryCLITool.h"
 #import "ESMemoryPipelineTool.h"
+#import "ESMemoryToolBase.h"
 
 @implementation ESMemoryCLITool
 
@@ -39,6 +40,10 @@
                     @"expression": @{
                         @"type": @"string",
                         @"description": @"A pipeline expression. Run archive_cli(\"man\") to list commands."
+                    },
+                    @"author": @{
+                        @"type": @"string",
+                        @"description": @"Optional author scope for read-only pipelines (e.g. \"Claude\"). Mutating stages (tag, untag) are rejected if author differs from this connection's scope."
                     }
                 },
                 @"required": @[ @"expression" ]
@@ -63,9 +68,11 @@
         return nil;
     }
 
+    NSString *explicitAuthor = [ESMemoryToolBase stringFromArgs:arguments key:@"author"];
     return [ESMemoryPipelineTool executeExpression:expression
                                    persistentStore:store
                                              scope:scope
+                                    explicitAuthor:explicitAuthor
                                         stripUUIDs:YES];
 }
 

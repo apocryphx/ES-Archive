@@ -92,6 +92,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// scoped.
 - (void)setScopeAuthor:(NSString *)scopeAuthor;
 
+/// Filters that mutate Core Data state (tag, untag) return YES here.
+/// The executor forbids mutating stages when the pipeline is reading
+/// another persona's entries via --author.
++ (BOOL)isMutatingFilter;
+
 /// Filters that don't operate on a population (man, in particular) can
 /// return YES here to tell the executor to skip emitting a pipeline
 /// diagnostic line for this stage. Default behavior (method absent) is

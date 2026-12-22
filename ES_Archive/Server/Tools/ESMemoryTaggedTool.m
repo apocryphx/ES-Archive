@@ -43,7 +43,8 @@ static NSString *const kSortAlphabetical = @"alphabetical";
                 @"include_summary": @{@"description": @"If true, include each entry's summary in results — lets you skim a large tag cluster without N archive_read calls. Default false (titles only).", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]},
                 @"limit": @{@"description": @"Maximum number of results to return. Default 50, max 500.", @"oneOf": @[@{@"type": @"integer", @"minimum": @1, @"maximum": @500}, @{@"type": @"string"}]},
                 @"offset": @{@"description": @"Skip this many results before applying limit. Default 0. Use for pagination.", @"oneOf": @[@{@"type": @"integer", @"minimum": @0}, @{@"type": @"string"}]},
-                @"sort": @{@"type": @"string", @"description": @"Ordering for deterministic pagination. Default: recent (dateModified desc). Other values: oldest (dateCreated asc), accessed (dateAccessed desc, never-accessed last), popular (accessCount desc), alphabetical (title asc).", @"enum": @[@"recent", @"oldest", @"accessed", @"popular", @"alphabetical"]}
+                @"sort": @{@"type": @"string", @"description": @"Ordering for deterministic pagination. Default: recent (dateModified desc). Other values: oldest (dateCreated asc), accessed (dateAccessed desc, never-accessed last), popular (accessCount desc), alphabetical (title asc).", @"enum": @[@"recent", @"oldest", @"accessed", @"popular", @"alphabetical"]},
+                @"author": @{@"type": @"string", @"description": @"Optional author scope to list another persona's tagged entries (read-only). Defaults to this connection's author."}
             },
             @"required": @[@"tag"]
         }
@@ -157,13 +158,13 @@ static NSArray<CDMemory *> *SortMemories(NSArray<CDMemory *> *memories,
     }
 
     // Gather head memories (filter out CDMemoryRevision sub-entities), scoped to
-    // the connecting persona — a tag is global but each persona sees only its
-    // own tagged memories. `total` therefore counts in-silo members, keeping
-    // pagination correct.
+    // the read target author (defaults to the connecting persona).
+    NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
+                                                       explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
     NSMutableArray<CDMemory *> *matches = [NSMutableArray array];
     for (CDMemory *m in tag.memories) {
         if ([m isKindOfClass:NSClassFromString(@"CDMemoryRevision")]) continue;
-        if (![m.author isEqualToString:scope.author]) continue;
+        if (![m.author isEqualToString:readAuthor]) continue;
         [matches addObject:m];
     }
 

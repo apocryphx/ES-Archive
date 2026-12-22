@@ -7,6 +7,7 @@
 //
 
 #import "ESMemoryPipelineTool.h"
+#import "ESMemoryToolBase.h"
 #import "ESPipelineExecutor.h"
 #import "ESPipelineParser.h"
 
@@ -66,6 +67,13 @@ static NSDictionary *StripUUIDsFromResponse(NSDictionary *response) {
                         @"A pipeline expression in the archive_cli grammar. "
                          "Mutually exclusive with `stages`."
                 },
+                @"author": @{
+                    @"type": @"string",
+                    @"description":
+                        @"Optional author scope for read-only pipelines (e.g. \"Claude\"). "
+                         "Mutating stages (tag, untag) are rejected if author differs from "
+                         "this connection's scope."
+                },
                 @"stages": @{
                     @"type": @"array",
                     @"description":
@@ -109,18 +117,36 @@ static NSDictionary *StripUUIDsFromResponse(NSDictionary *response) {
         return nil;
     }
 
+    NSString *explicitAuthor = [ESMemoryToolBase stringFromArgs:arguments key:@"author"];
+
     if (hasExpression) {
         return [self executeExpression:expression
                        persistentStore:store
                                  scope:scope
+                        explicitAuthor:explicitAuthor
                             stripUUIDs:NO];
     }
-    return [self executeStages:stages persistentStore:store scope:scope];
+    return [self executeStages:stages
+               persistentStore:store
+                         scope:scope
+                explicitAuthor:explicitAuthor];
 }
 
 + (NSDictionary *)executeExpression:(NSString *)expression
                     persistentStore:(NSPersistentCloudKitContainer *)store
                               scope:(ESRequestScope *)scope
+                         stripUUIDs:(BOOL)stripUUIDs {
+    return [self executeExpression:expression
+                   persistentStore:store
+                             scope:scope
+                    explicitAuthor:nil
+                        stripUUIDs:stripUUIDs];
+}
+
++ (NSDictionary *)executeExpression:(NSString *)expression
+                    persistentStore:(NSPersistentCloudKitContainer *)store
+                              scope:(ESRequestScope *)scope
+                     explicitAuthor:(nullable NSString *)explicitAuthor
                          stripUUIDs:(BOOL)stripUUIDs {
     NSError *parseErr = nil;
     NSArray<NSDictionary *> *stages = ESPipelineParseExpression(expression, &parseErr);
@@ -141,19 +167,23 @@ static NSDictionary *StripUUIDsFromResponse(NSDictionary *response) {
         };
     }
 
-    NSDictionary *response = [self executeStages:stages persistentStore:store scope:scope];
+    NSDictionary *response = [self executeStages:stages
+                                 persistentStore:store
+                                           scope:scope
+                                  explicitAuthor:explicitAuthor];
     return stripUUIDs ? StripUUIDsFromResponse(response) : response;
 }
 
 + (NSDictionary *)executeStages:(NSArray<NSDictionary *> *)stages
                 persistentStore:(NSPersistentCloudKitContainer *)store
-                          scope:(ESRequestScope *)scope {
+                          scope:(ESRequestScope *)scope
+                 explicitAuthor:(nullable NSString *)explicitAuthor {
     // Core Data work runs on the main queue. Same discipline as other
     // read-only tools.
     __block NSDictionary *result = nil;
     NSString *scopeAuthor = scope.author;
     dispatch_block_t block = ^{
-        result = ESPipelineExecute(stages, store.viewContext, scopeAuthor);
+        result = ESPipelineExecuteWithAuthor(stages, store.viewContext, scopeAuthor, explicitAuthor);
     };
     if ([NSThread isMainThread]) {
         block();

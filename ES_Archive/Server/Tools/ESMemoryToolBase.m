@@ -39,6 +39,14 @@
     return [CDMemory defaultAuthor]; // already terminates in @"AI"
 }
 
++ (nullable NSString *)readAuthorForScope:(nullable NSString *)scopeAuthor
+                                 explicit:(nullable NSString *)explicitAuthor {
+    if ([explicitAuthor isKindOfClass:NSString.class] && explicitAuthor.length > 0) {
+        return explicitAuthor;
+    }
+    return scopeAuthor;
+}
+
 + (void)postAccessNotification:(ESMemoryAccessType)type
                      objectIDs:(NSArray<NSManagedObjectID *> *)objectIDs
                         scores:(nullable NSArray<NSNumber *> *)scores

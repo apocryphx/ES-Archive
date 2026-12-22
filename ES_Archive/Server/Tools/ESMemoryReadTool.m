@@ -38,7 +38,7 @@
             @"type": @"object",
             @"properties": @{
                 @"title": @{@"type": @"string", @"description": @"Entry title."},
-                @"author": @{@"type": @"string", @"description": @"Disambiguation."},
+                @"author": @{@"type": @"string", @"description": @"Optional author scope to read from another persona's archive (read-only). Defaults to this connection's author."},
                 @"index": @{@"description": @"Disambiguation index from ambiguous response.", @"oneOf": @[@{@"type": @"integer"}, @{@"type": @"string"}]}
             },
             @"required": @[@"title"]
@@ -52,9 +52,11 @@
                                  error:(NSError **)error {
 
     NSManagedObjectContext *ctx = store.viewContext;
+    NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
+                                                       explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
     CDMemoryLookupResult *lookup = [CDMemoryLookup findScopedMemoryWithTitle:arguments[@"title"]
-                                                                scopeAuthor:scope.author
-                                                              disambiguator:arguments[@"author"]
+                                                                scopeAuthor:readAuthor
+                                                              disambiguator:nil
                                                                       index:arguments[@"index"]
                                                                     context:ctx];
 
@@ -69,9 +71,13 @@
 
     // Found
     CDMemory *memory = lookup.memory;
-    [memory recordAccess];
-    [[ESCoreDataStack shared] saveContext];
-    [[ESVectorEngine shared] pushAccessStatsForMemory:memory];
+    // Cross-persona reads are strictly read-only: do not distort another
+    // persona's accessCount / dateAccessed (which drive discover modes).
+    if ([readAuthor isEqualToString:scope.author]) {
+        [memory recordAccess];
+        [[ESCoreDataStack shared] saveContext];
+        [[ESVectorEngine shared] pushAccessStatsForMemory:memory];
+    }
 
     NSISO8601DateFormatter *df = [CDMemoryLookup sharedFormatter];
     // Comments and references carry their age on the recall ladder ("3 days
@@ -138,12 +144,12 @@
     }
     result[@"comments"] = comments;
 
-    // Similar memories (vector search), scoped to this persona's own vectors so
-    // the flare never surfaces another persona's titles.
+    // Similar memories (vector search), scoped to the read target's vectors so
+    // the flare stays inside the archive being read.
     NSMutableSet<NSManagedObjectID *> *scopedVectorIDs = [NSMutableSet set];
     {
         NSFetchRequest *vfetch = [CDMemory fetchRequest];
-        vfetch.predicate = [ESMemoryToolBase scopePredicateForAuthor:scope.author];
+        vfetch.predicate = [ESMemoryToolBase scopePredicateForAuthor:readAuthor];
         vfetch.includesSubentities = NO;
         vfetch.relationshipKeyPathsForPrefetching = @[@"vector"];
         NSArray<CDMemory *> *scoped = [ctx executeFetchRequest:vfetch error:nil];

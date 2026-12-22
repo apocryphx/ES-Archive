@@ -49,7 +49,8 @@ static const double kLambda = 0.693147 / kHalfLifeDays;
                     @"description": @"Override temporal focus for this call only. Does not persist.",
                     @"enum": @[@"day", @"week", @"month", @"none"]
                 },
-                @"include_summary": @{@"description": @"If true, include each entry's summary in results — lets you skim a discover mode without N archive_read calls. Default false.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]}
+                @"include_summary": @{@"description": @"If true, include each entry's summary in results — lets you skim a discover mode without N archive_read calls. Default false.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]},
+                @"author": @{@"type": @"string", @"description": @"Optional author scope to inspect another persona's archive (read-only). Defaults to this connection's author."}
             },
             @"required": @[@"mode"]
         }
@@ -81,24 +82,26 @@ static const double kLambda = 0.693147 / kHalfLifeDays;
                                                  default:NO];
 
     NSManagedObjectContext *ctx = store.viewContext;
+    NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
+                                                       explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
 
     NSDictionary *result = nil;
     if ([mode isEqualToString:@"popular"]) {
-        result = [self popularWithLimit:limit scopeAuthor:scope.author context:ctx includeSummary:includeSummary];
+        result = [self popularWithLimit:limit scopeAuthor:readAuthor context:ctx includeSummary:includeSummary];
     } else if ([mode isEqualToString:@"forgotten"]) {
-        result = [self forgottenWithLimit:limit scopeAuthor:scope.author context:ctx includeSummary:includeSummary];
+        result = [self forgottenWithLimit:limit scopeAuthor:readAuthor context:ctx includeSummary:includeSummary];
     } else if ([mode isEqualToString:@"lost"]) {
-        result = [self lostWithLimit:limit scopeAuthor:scope.author context:ctx includeSummary:includeSummary];
+        result = [self lostWithLimit:limit scopeAuthor:readAuthor context:ctx includeSummary:includeSummary];
     } else if ([mode isEqualToString:@"hubs"]) {
-        result = [self hubsWithLimit:limit scopeAuthor:scope.author context:ctx includeSummary:includeSummary];
+        result = [self hubsWithLimit:limit scopeAuthor:readAuthor context:ctx includeSummary:includeSummary];
     } else if ([mode isEqualToString:@"revised"]) {
-        result = [self revisedWithLimit:limit scopeAuthor:scope.author context:ctx includeSummary:includeSummary];
+        result = [self revisedWithLimit:limit scopeAuthor:readAuthor context:ctx includeSummary:includeSummary];
     } else if ([mode isEqualToString:@"discussed"]) {
-        result = [self discussedWithLimit:limit scopeAuthor:scope.author context:ctx includeSummary:includeSummary];
+        result = [self discussedWithLimit:limit scopeAuthor:readAuthor context:ctx includeSummary:includeSummary];
     } else if ([mode isEqualToString:@"hot"]) {
-        result = [self hotWithLimit:limit scopeAuthor:scope.author context:ctx includeSummary:includeSummary];
+        result = [self hotWithLimit:limit scopeAuthor:readAuthor context:ctx includeSummary:includeSummary];
     } else if ([mode isEqualToString:@"fiction"]) {
-        result = [self fictionWithLimit:limit scopeAuthor:scope.author context:ctx includeSummary:includeSummary];
+        result = [self fictionWithLimit:limit scopeAuthor:readAuthor context:ctx includeSummary:includeSummary];
     } else {
         return @{@"status": @"unknown_mode"};
     }

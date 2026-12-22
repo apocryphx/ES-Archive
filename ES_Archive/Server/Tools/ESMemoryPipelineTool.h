@@ -31,6 +31,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSDictionary *)executeExpression:(NSString *)expression
                     persistentStore:(NSPersistentCloudKitContainer *)store
                               scope:(ESRequestScope *)scope
+                     explicitAuthor:(nullable NSString *)explicitAuthor
+                         stripUUIDs:(BOOL)stripUUIDs;
+
++ (NSDictionary *)executeExpression:(NSString *)expression
+                    persistentStore:(NSPersistentCloudKitContainer *)store
+                              scope:(ESRequestScope *)scope
                          stripUUIDs:(BOOL)stripUUIDs;
 
 @end

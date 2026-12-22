@@ -47,10 +47,17 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Write-stamp author resolution: explicit (tool arg) › scopeAuthor ›
 /// +[CDMemory defaultAuthor] › @"AI". Used only on creation/annotation paths
-/// (store, comment, attachment). Reads/mutations must use the scope author
-/// directly, never the explicit arg, so a caller can't widen its own silo.
+/// (store, comment, attachment). Mutations must use the scope author directly,
+/// never the explicit arg, so a caller can't modify another persona's entries.
 + (NSString *)effectiveAuthorForScope:(nullable NSString *)scopeAuthor
                              explicit:(nullable NSString *)explicitAuthor;
+
+/// Read-only author resolution: explicit (tool arg) › scopeAuthor.
+/// Used ONLY by read-only tools so a persona can inspect another persona's
+/// entries by passing `author` explicitly, while defaulting to its own scope.
+/// Mutating tools MUST continue using scope.author directly.
++ (nullable NSString *)readAuthorForScope:(nullable NSString *)scopeAuthor
+                                 explicit:(nullable NSString *)explicitAuthor;
 
 #pragma mark - Argument Coercion Helpers
 //

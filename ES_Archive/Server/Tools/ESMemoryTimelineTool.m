@@ -56,7 +56,8 @@
                     @"items": @{@"type": @"string"}
                 },
                 @"include_summary": @{@"description": @"If true, include each entry's summary — skim a timeline without N archive_read calls. Default false.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]},
-                @"exact": @{@"description": @"If true, emit exact ISO-8601 dateCreated/dateModified (and dateAccessed when by:accessed) fields and leave titles bare, instead of the relative age suffix. Use when you need the precise instant — e.g. to feed from/to or a dateCreated override. Default false.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]}
+                @"exact": @{@"description": @"If true, emit exact ISO-8601 dateCreated/dateModified (and dateAccessed when by:accessed) fields and leave titles bare, instead of the relative age suffix. Use when you need the precise instant — e.g. to feed from/to or a dateCreated override. Default false.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]},
+                @"author": @{@"type": @"string", @"description": @"Optional author scope to read another persona's timeline (read-only). Defaults to this connection's author."}
             }
         }
     };
@@ -150,8 +151,10 @@
     fetch.fetchLimit = limit;
 
     // Compound predicate: persona scope (always) AND window bounds AND tags.
+    NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
+                                                       explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
     NSMutableArray<NSPredicate *> *clauses = [NSMutableArray array];
-    [clauses addObject:[ESMemoryToolBase scopePredicateForAuthor:scope.author]];
+    [clauses addObject:[ESMemoryToolBase scopePredicateForAuthor:readAuthor]];
     if (fromDate) [clauses addObject:[NSPredicate predicateWithFormat:@"%K >= %@", dateKey, fromDate]];
     if (toDate)   [clauses addObject:[NSPredicate predicateWithFormat:@"%K <= %@", dateKey, toDate]];
     if (resolvedTags) [clauses addObject:[NSPredicate predicateWithFormat:@"ANY tags IN %@", resolvedTags]];
