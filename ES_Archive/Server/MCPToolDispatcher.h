@@ -31,6 +31,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface MCPToolDispatcher : NSObject <MCPDispatching>
 
+/// Names of every tool this build has. Needs no engine.
++ (NSSet<NSString *> *)toolNames;
+
 @end
 
 NS_ASSUME_NONNULL_END

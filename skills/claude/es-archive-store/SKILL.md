@@ -56,6 +56,18 @@ Ask what a future Claude would search for when it needs this, and use those conc
 
 **Performance entries** (comedy, satire, pastiche, in-jokes): let some of the voice into the summary. A summary written from outside puts the embedding in a spectator's register, and queries asked in the voice itself will miss it.
 
+## Say whose it is, and how sure
+
+A later session believes what the entry says and cannot check it. So:
+
+- **Attribute.** What the user decided, said or prefers: quote their words, briefly. What this session concluded is this session's; never write it as the user's decision.
+- **Keep the doubt.** A guess stays a guess, in the summary as well as the body. "Works", "fixed" and "shipped" need what showed it (a test, a command, the user's word); otherwise write "not verified".
+- **Keep the summary current.** When an append changes what the entry concludes, pass a new summary with it.
+- **Never append a reversal silently.** If the new material overturns the entry, the summary must say so; if it is a separate thought, store it and link it with `corrects` or `revises`.
+- **After an error, look before retrying.** Read the entry first: after a timeout or lost reply the write may have happened, and an append sent twice is stored twice.
+
+When something is stored as the user's decision, tell them exactly that, so they can correct it.
+
 ## Choosing a type
 
 | type | use when |

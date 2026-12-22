@@ -41,6 +41,13 @@ extern NSNotificationName const ESEngineDidBecomeHostNotification;
 /// scopes our relayed requests too.
 @property (nonatomic, copy, nullable) NSString *authorOverride;
 
+/// The only tools this session offers, from the `--tools a,b,c` launch
+/// argument. Set BEFORE -start. nil (no argument) offers all of them. Applies to
+/// this session alone, hosting or relaying: it is checked before a request is
+/// relayed, and a host never applies it to its peers. A way to keep unused tool
+/// definitions out of a client's context, not a security boundary.
+@property (nonatomic, copy, nullable) NSSet<NSString *> *offeredTools;
+
 /// Run the socket election and take the resulting role: connect to a running
 /// host and relay, or bind the socket, bring up Core Data, run pending data
 /// migrations, and serve peers. The embedder and vector cache stay lazy — they

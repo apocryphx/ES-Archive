@@ -289,6 +289,44 @@ NSNotificationName const ESEngineDidBecomeHostNotification = @"ESEngineDidBecome
     // Client responses carry no method — acknowledge silently.
     if (!rpc[@"method"]) return nil;
 
+    if (!self.offeredTools) return [self routeRequest:rpc];
+
+    // This session's --tools limit. Checked here, on the session's own side, so
+    // it holds in either role, across a re-election, and with any host version.
+    if ([rpc[@"method"] isEqual:@"tools/call"]) {
+        NSDictionary *params = [rpc[@"params"] isKindOfClass:NSDictionary.class] ? rpc[@"params"] : nil;
+        id name = params[@"name"];
+        if (![name isKindOfClass:NSString.class] || ![self.offeredTools containsObject:name]) {
+            if (!rpc[@"id"]) return nil;
+            return @{
+                @"jsonrpc" : @"2.0",
+                @"id" : rpc[@"id"],
+                @"error" : @{
+                    @"code" : @(-32602),
+                    @"message" : [NSString stringWithFormat:@"Tool not offered in this session: %@", name ?: @"(none)"]
+                }
+            };
+        }
+    }
+
+    NSDictionary *reply = [self routeRequest:rpc];
+    if (![rpc[@"method"] isEqual:@"tools/list"]) return reply;
+
+    NSDictionary *result = [reply[@"result"] isKindOfClass:NSDictionary.class] ? reply[@"result"] : nil;
+    NSArray *tools = [result[@"tools"] isKindOfClass:NSArray.class] ? result[@"tools"] : nil;
+    if (!tools) return reply;
+    NSMutableDictionary *limitedResult = [result mutableCopy];
+    limitedResult[@"tools"] = [tools filteredArrayUsingPredicate:
+        [NSPredicate predicateWithBlock:^BOOL(NSDictionary *tool, NSDictionary *bindings) {
+            return [self.offeredTools containsObject:tool[@"name"] ?: @""];
+        }]];
+    NSMutableDictionary *limitedReply = [reply mutableCopy];
+    limitedReply[@"result"] = limitedResult;
+    return limitedReply;
+}
+
+/// Serve locally or relay, re-electing if the host has gone away.
+- (nullable NSDictionary *)routeRequest:(NSDictionary *)rpc {
     NSDictionary *reply = nil;
     for (int attempt = 0; attempt < 2; attempt++) {
         MCPSocketClient *remote = [self remoteAfterPendingElection];

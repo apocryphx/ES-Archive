@@ -1379,6 +1379,7 @@ NSNotificationName const ESVectorCacheReadyNotification = @"ESVectorCacheReady";
     NSError *saveErr = nil;
     if (![ctx save:&saveErr]) {
         NSLog(@"ESVectorEngine: erase save failed: %@", saveErr);
+        [ctx rollback];
         return 0;
     }
     [self reloadVectorCache];

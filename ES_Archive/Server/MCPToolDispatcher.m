@@ -10,6 +10,7 @@
 
 #import "MCPToolDispatcher.h"
 #import "ESCoreDataStack.h"
+#import "ESWriteGuard.h"
 #import <objc/runtime.h>
 
 @implementation MCPToolDispatcher
@@ -91,6 +92,11 @@
     // Get persistent store from ESCoreDataStack
     NSPersistentCloudKitContainer *store = [ESCoreDataStack shared].persistentContainer;
 
+    // Anything still pending here is not this call's: read statistics, a reindex
+    // batch, a background save that failed. Settle it first, so that a failure of
+    // this call cannot discard it, nor a failure of it be blamed on this call.
+    [ESWriteGuard settleContext:store.viewContext toolError:nil error:NULL];
+
     // Execute tool. The per-request scope (persona identity, declared by the
     // connection) is threaded in so the tool scopes its reads/mutations and
     // stamps writes to the connecting persona's author.
@@ -100,10 +106,8 @@
                                                      scope:scope
                                                      error:&executionError];
 
-    if (executionError) {
-        if (error) {
-            *error = executionError;
-        }
+    // A failed save must be reported and must not stay pending (see ESWriteGuard).
+    if (![ESWriteGuard settleContext:store.viewContext toolError:executionError error:error]) {
         return @{};
     }
 
@@ -124,6 +128,15 @@
         return @"{}";
     }
     return [[NSString alloc] initWithData:jsonData encoding:NSUTF8StringEncoding];
+}
+
++ (NSSet<NSString *> *)toolNames {
+    NSMutableSet<NSString *> *names = [NSMutableSet set];
+    for (Class toolClass in [self allToolClasses]) {
+        NSString *name = [toolClass requestJSON][@"name"];
+        if (name) [names addObject:name];
+    }
+    return names;
 }
 
 + (NSArray<Class> *)allToolClasses {

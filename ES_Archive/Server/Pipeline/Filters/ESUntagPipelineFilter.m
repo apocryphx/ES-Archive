@@ -80,6 +80,7 @@
     if (ctx.hasChanges) {
         NSError *saveErr = nil;
         if (![ctx save:&saveErr]) {
+            [ctx rollback];   // reported as failed, so it must not be saved later
             if (errOut) *errOut = saveErr;
             return @[];
         }

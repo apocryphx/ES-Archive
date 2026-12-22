@@ -39,8 +39,9 @@
                          "new summary, but provide one whenever the meaning changed, or retrieval goes stale — the "
                          "response notes when the retained summary may no longer match. "
                          "Pass append=true to concatenate the body to the "
-                         "existing body (joined with a newline) instead of replacing it; on append no revision "
-                         "is created, the existing summary is retained unless a new one is provided, and reason is ignored.",
+                         "existing body (joined with a newline) instead of replacing it; the existing summary "
+                         "is retained unless a new one is provided. An append creates a revision only when it changes "
+                         "the summary, so the old summary stays recoverable; otherwise reason is ignored.",
         @"annotations": @{
             @"readOnlyHint": @NO,
             @"destructiveHint": @NO,
@@ -54,8 +55,8 @@
                 @"newAuthor": @{@"type": @"string", @"description": @"Optional. Replace the entry's author field with this value (in place; the prior author is preserved on the revision snapshot). Distinct from 'author', which only disambiguates which entry to update. (Legacy spelling new_author is still accepted.)"},
                 @"index": @{@"description": @"Disambiguation index from ambiguous response.", @"oneOf": @[@{@"type": @"integer"}, @{@"type": @"string"}]},
                 @"body": @{@"type": @"string", @"description": @"New body text (optional). Omit to leave the body and title unchanged — a metadata-only update. When append=true, this is the delta to concatenate to the existing body."},
-                @"reason": @{@"type": @"string", @"description": @"Optional. Why this revision — stored on the revision snapshot. Ignored when append=true (no revision is created)."},
-                @"append": @{@"description": @"When true, body is appended to the existing body (joined with a single newline) instead of replacing it. No revision is created. Summary is retained unless explicitly replaced. dateModified is updated. Default false.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]},
+                @"reason": @{@"type": @"string", @"description": @"Optional. Why this revision — stored on the revision snapshot. Ignored on an append that does not change the summary (no revision is created)."},
+                @"append": @{@"description": @"When true, body is appended to the existing body (joined with a single newline) instead of replacing it. No revision is created unless the summary changes. Summary is retained unless explicitly replaced. dateModified is updated. Default false.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]},
                 @"type": @{@"type": @"string", @"description": @"Update classification."},
                 @"locked": @{@"description": @"Read-only flag. Pass false to reset it — the one edit a locked entry always permits, and it may be combined with other changes in the same call. Pass true to seal.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]},
                 @"private": @{@"description": @"Change private.", @"oneOf": @[@{@"type": @"boolean"}, @{@"type": @"string"}]},
@@ -176,15 +177,23 @@
         resolvedTags = resolved;
     }
 
-    // Create revision snapshot — copy ALL fields from head memory.
-    // Skipped on append: accumulation is forward-only, not revision.
-    if (!append) {
+    // Create revision snapshot — copy the head's own fields (not its tags).
+    // Skipped on a plain append: accumulation is forward-only, not revision.
+    // An append that changes the summary does overwrite something — the text
+    // search and triage see — so it gets a snapshot like any other edit.
+    NSString *newSummary = [arguments[@"summary"] isKindOfClass:NSString.class] ? arguments[@"summary"] : nil;
+    BOOL summaryChanges = newSummary && ![newSummary isEqualToString:memory.summary ?: @""];
+    if (!append || summaryChanges) {
         CDMemoryRevision *revision = [NSEntityDescription insertNewObjectForEntityForName:@"CDMemoryRevision"
                                                                    inManagedObjectContext:ctx];
         revision.uuid = [NSUUID UUID];
         revision.title = memory.title;
         revision.author = memory.author;
         revision.body = memory.body;
+        // Empty, not nil, for "had none": nil marks a snapshot from before these
+        // two were versioned (see ESMetadataChanges).
+        revision.summary = memory.summary ?: @"";
+        revision.language = memory.language;
         revision.type = memory.type;
         revision.locked = memory.locked;
         revision.private = memory.private;

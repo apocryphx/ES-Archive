@@ -19,6 +19,7 @@
 #import "ESStdioAppDelegate.h"
 #import "MCPStdioServer.h"
 #import "ESEngine.h"
+#import "MCPToolDispatcher.h"
 #include <signal.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -26,6 +27,23 @@
 #include <sys/resource.h>
 
 static ESStdioAppDelegate *gAppDelegate = nil;
+
+// --tools archive_store,archive_update — offer only these to this session. An
+// unknown name is reported and dropped; if none is left the session offers
+// nothing, which is easier to notice than a limit that silently did not apply.
+static void ESApplyToolLimit(const char *list) {
+    NSSet<NSString *> *known = [MCPToolDispatcher toolNames];
+    NSMutableSet<NSString *> *offered = [NSMutableSet set];
+    for (NSString *part in [([NSString stringWithUTF8String:list] ?: @"") componentsSeparatedByString:@","]) {
+        NSString *name = [part stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (name.length == 0) continue;
+        if ([known containsObject:name]) [offered addObject:name];
+        else fprintf(stderr, "[es-archive-mcp] --tools: no tool named \"%s\" — ignored\n", name.UTF8String);
+    }
+    [ESEngine shared].offeredTools = offered;
+    fprintf(stderr, "[es-archive-mcp] offering %lu of %lu tools\n",
+            (unsigned long)offered.count, (unsigned long)known.count);
+}
 
 // An AI host (Claude Desktop, LM Studio) spawns us with stdio *pipes*; a user
 // double-click gets /dev/null (a char device) on the std fds. That's the tell.
@@ -78,6 +96,16 @@ int main(int argc, const char *argv[]) {
                 [ESEngine shared].authorOverride = author;
                 fprintf(stderr, "[es-archive-mcp] persona: %s\n", argv[i + 1]);
             }
+            break;
+        }
+    }
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--tools") == 0) {
+            ESApplyToolLimit(i + 1 < argc ? argv[i + 1] : "");
+            break;
+        }
+        if (strncmp(argv[i], "--tools=", 8) == 0) {
+            ESApplyToolLimit(argv[i] + 8);
             break;
         }
     }

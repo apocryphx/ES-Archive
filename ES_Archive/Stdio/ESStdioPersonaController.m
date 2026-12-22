@@ -314,6 +314,7 @@ shouldEditTableColumn:(NSTableColumn *)tableColumn
 
     NSError *saveErr = nil;
     if (![ctx save:&saveErr]) {
+        [ctx rollback];   // or the next save anywhere would still delete them
         [self es_presentWarningTitle:@"Delete failed"
                         message:saveErr.localizedDescription ?: @"Could not delete the records."];
         return;
@@ -384,6 +385,7 @@ shouldEditTableColumn:(NSTableColumn *)tableColumn
 
     NSError *saveErr = nil;
     if (![ctx save:&saveErr]) {
+        [ctx rollback];   // or the next save anywhere would still merge them
         [self es_presentWarningTitle:@"Merge failed"
                         message:saveErr.localizedDescription ?: @"Could not save the change."];
         return;

@@ -149,6 +149,8 @@ The app includes a visual layer that renders the Archive as a force-directed gra
 
 An ES Archive persona is an author: a name that is stamped on everything a session writes and that scopes everything it reads. Several assistants can share one archive without seeing or overwriting each other's entries, and the tags, links, and Archive Scope graph stay one shared structure.
 
+A session can also be given fewer tools: `--tools archive_store,archive_update,archive_link` offers only those three to that connection and keeps the other definitions out of its context. Without it a session gets all of them. It is a way to save context, not a security boundary.
+
 ES Archive scopes a persona **per connection**: each session declares its author with `--author` at launch. That is how Claude Desktop, ChatGPT, and LM Studio coexist on one machine — three clients, three personas, one engine, one archive. Its Settings pane lists the Archive's personas to **delete** or **merge** them (merge renames an author across all of its records, which is how you fold a misnamed persona into the right one).
 
 ## Architecture

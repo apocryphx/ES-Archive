@@ -37,10 +37,11 @@
                          "{date, reason, diff, changes} — diff is a compact line-diff ('- ' removed, "
                          "'+ ' added, '@@' between hunks) from that snapshot to the next, the last entry "
                          "diffing against the current body; changes lists metadata field changes (type, "
-                         "author, locked, private, dateCreated). Prefer delta when asking how an entry "
+                         "author, locked, private, dateCreated, summary, language). Prefer delta when asking how an entry "
                          "evolved — it pairs each change with its reason and skips unchanged text. "
-                         "Caveats: appends never create revisions (appended text surfaces in the next "
-                         "replace's diff), and summaries are not versioned.",
+                         "Caveats: an append creates a revision only when it changes the summary (other "
+                         "appended text surfaces in the next revision's diff), and older revisions may "
+                         "carry no summary.",
         @"annotations": @{
             @"readOnlyHint": @YES,
             @"destructiveHint": @NO
@@ -100,8 +101,9 @@ static NSString *ESCompactLineDiff(NSString *fromBody, NSString *toBody) {
 }
 
 /// Human-readable list of metadata changes between two states. Only the
-/// fields a revision snapshot actually preserves are compared — summary and
-/// language are not versioned, so they cannot be reported here.
+/// fields a revision snapshot actually preserves are compared. Snapshots made
+/// before summary and language were versioned hold nil there, which says
+/// nothing about the entry, so those two are compared only when both exist.
 static NSArray<NSString *> *ESMetadataChanges(CDMemory *from, CDMemory *to,
                                               NSISO8601DateFormatter *df) {
     NSMutableArray<NSString *> *changes = [NSMutableArray array];
@@ -118,6 +120,14 @@ static NSArray<NSString *> *ESMetadataChanges(CDMemory *from, CDMemory *to,
     }
     if (from.private != to.private) {
         [changes addObject:to.private ? @"private: set" : @"private: cleared"];
+    }
+    // The head may still have no summary; only the snapshot's nil is ambiguous.
+    BOOL toSnapshot = [to isKindOfClass:CDMemoryRevision.class];
+    if (from.summary && (to.summary || !toSnapshot) && ![from.summary isEqualToString:to.summary ?: @""]) {
+        [changes addObject:[NSString stringWithFormat:@"summary: %@ → %@", orDash(from.summary), orDash(to.summary)]];
+    }
+    if (from.language && to.language && ![from.language isEqualToString:to.language]) {
+        [changes addObject:[NSString stringWithFormat:@"language: %@ → %@", from.language, to.language]];
     }
     // dateCreated only moves on an explicit retrofit — surface it when it does.
     if (from.dateCreated && to.dateCreated &&
@@ -190,7 +200,7 @@ static NSArray<NSString *> *ESMetadataChanges(CDMemory *from, CDMemory *to,
             if (changes.count > 0) entry[@"changes"] = changes;
 
             if (!entry[@"diff"] && !entry[@"changes"]) {
-                entry[@"changes"] = @[@"(no versioned field changed — e.g. a summary or language update, which snapshots don't preserve)"];
+                entry[@"changes"] = @[@"(no versioned field changed — e.g. a tag update, or a summary update from before summaries were versioned)"];
             }
             [edits addObject:entry];
         }
@@ -205,13 +215,15 @@ static NSArray<NSString *> *ESMetadataChanges(CDMemory *from, CDMemory *to,
 
     NSMutableArray *revisions = [NSMutableArray array];
     for (CDMemoryRevision *rev in sorted) {
-        [revisions addObject:@{
+        NSMutableDictionary *row = [@{
             @"dateCreated": rev.dateCreated ? [df stringFromDate:rev.dateCreated] : @"",
             @"dateModified": rev.dateModified ? [df stringFromDate:rev.dateModified] : @"",
             @"reason": rev.reason ?: @"",
             @"title": rev.title ?: @"",
             @"body": rev.body ?: @""
-        }];
+        } mutableCopy];
+        if (rev.summary) row[@"summary"] = rev.summary;
+        [revisions addObject:row];
     }
 
     return @{
