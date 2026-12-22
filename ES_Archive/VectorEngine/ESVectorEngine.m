@@ -36,6 +36,11 @@ NSNotificationName const ESVectorCacheReadyNotification = @"ESVectorCacheReady";
     // block runs on the queue's worker thread while the getter runs on
     // arbitrary callers.
     atomic_int _pendingFenceOps;
+    // Number of full-archive reindex passes currently in flight (0 or 1).
+    // Included in `pendingVectorOperations` so callers can poll
+    // archive_maintenance() until reindex completes and concurrent
+    // maintenance actions refuse cleanly while it runs.
+    atomic_int _reindexOpsInFlight;
 }
 
 @property (nonatomic, strong) NSMutableDictionary<NSManagedObjectID *, ESVectorCacheEntry *> *vectorDataDictionary;
@@ -477,7 +482,10 @@ NSNotificationName const ESVectorCacheReadyNotification = @"ESVectorCacheReady";
     NSUInteger total = self.vectorQueue.operationCount;
     int fences = atomic_load_explicit(&_pendingFenceOps, memory_order_relaxed);
     if (fences < 0) fences = 0;
-    return total > (NSUInteger)fences ? total - (NSUInteger)fences : 0;
+    NSUInteger queued = total > (NSUInteger)fences ? total - (NSUInteger)fences : 0;
+    int reindexing = atomic_load_explicit(&_reindexOpsInFlight, memory_order_relaxed);
+    if (reindexing < 0) reindexing = 0;
+    return queued + (NSUInteger)reindexing;
 }
 
 - (void)enqueueVectorForMemory:(CDMemory *)memory {
@@ -1114,6 +1122,8 @@ NSNotificationName const ESVectorCacheReadyNotification = @"ESVectorCacheReady";
 
 
 - (void)recomputeAllVectorsWithCompletion:(void(^)(BOOL success, NSUInteger count, NSError * _Nullable error))completion {
+    atomic_fetch_add_explicit(&_reindexOpsInFlight, 1, memory_order_relaxed);
+
     // Tear down FRC and clear cache before reindex. The FRC delegate can't
     // reliably process hundreds of child-context changes. We'll rewarm the
     // cache from scratch when reindex is done.
@@ -1207,21 +1217,21 @@ NSNotificationName const ESVectorCacheReadyNotification = @"ESVectorCacheReady";
                 }
             }
 
-            // Final save
+            // Final save (pushes child-context changes into parent viewContext).
             NSError *finalSaveError = nil;
             [context save:&finalSaveError];
             if (finalSaveError) {
                 operationError = finalSaveError;
                 return;
             }
-
-            // Push to parent
-            dispatch_sync(dispatch_get_main_queue(), ^{
-                [context.parentContext save:nil];
-            });
         }];
 
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (!operationError) {
+                NSError *parentErr = nil;
+                [context.parentContext save:&parentErr];
+                if (parentErr) operationError = parentErr;
+            }
             BOOL success = (operationError == nil);
             ESLog(@"ESVectorEngine: recompute %@ (%lu vectors)", success ? @"succeeded" : @"failed", (unsigned long)processedCount);
 
@@ -1229,6 +1239,8 @@ NSNotificationName const ESVectorCacheReadyNotification = @"ESVectorCacheReady";
             ESLog(@"[Reindex] rewarming cache...");
             [self warmCache];
             ESLog(@"[Reindex] cache rewarmed — %lu vectors", (unsigned long)self.vectorDataDictionary.count);
+
+            atomic_fetch_sub_explicit(&self->_reindexOpsInFlight, 1, memory_order_relaxed);
 
             if (completion) {
                 completion(success, processedCount, operationError);

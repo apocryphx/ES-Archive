@@ -42,9 +42,10 @@
             @"   - `backfill`: encode summaries for entries that lack a vector under the active "
             @"embedder. Additive, safe to run anytime, runs in background. Returns immediately with "
             @"status \"backfill_started\"; poll `pendingVectorOperations` until 0.\n"
-            @"   - `reindexSummaries`: synchronously delete every CDVector and re-encode every "
-            @"entry's summary under the active embedder. Destructive; use after schema drift or "
-            @"calibration changes. Returns when the reindex completes.\n"
+            @"   - `reindexSummaries`: delete every CDVector and re-encode every entry's summary "
+            @"under the active embedder in the background. Destructive; use after schema drift or "
+            @"calibration changes. Returns immediately with status \"reindex_started\"; poll "
+            @"`pendingVectorOperations` until 0.\n"
             @"   - `erase`: synchronously delete every vector owned by the active embedder. "
             @"Destructive and irreversible. Run before `backfill` for a full re-embed.\n"
             @"   - `clean`: remove dead weight in one pass — stale vectors (not produced by the "
@@ -85,7 +86,7 @@
             @"properties": @{
                 @"action": @{
                     @"type": @"string",
-                    @"description": @"Bulk operation to fire. `backfill` = encode summaries for entries missing the active vector (background). `reindexSummaries` = wipe + re-encode every entry's summary under the active embedder (synchronous). `erase` = delete all active-embedder vectors (synchronous). `clean` = remove stale vectors + empty entries (synchronous). `pruneTags` = hard-delete ephemeral tags expired more than `graceDays` ago. `dedupeTags` = merge same-name tag duplicates left by CloudKit sync. (Both tag actions are synchronous and independent of vector state.)",
+                    @"description": @"Bulk operation to fire. `backfill` = encode summaries for entries missing the active vector (background). `reindexSummaries` = wipe + re-encode every entry's summary under the active embedder (background). `erase` = delete all active-embedder vectors (synchronous). `clean` = remove stale vectors + empty entries (synchronous). `pruneTags` = hard-delete ephemeral tags expired more than `graceDays` ago. `dedupeTags` = merge same-name tag duplicates left by CloudKit sync. (Both tag actions are synchronous and independent of vector state.)",
                     @"enum": @[@"backfill", @"reindexSummaries", @"erase", @"clean", @"pruneTags", @"dedupeTags", @"dedupeEntries", @"dedupeEmbedders"],
                 },
                 @"graceDays": @{
@@ -209,27 +210,18 @@
         actionResult = @{ @"status": @"backfill_started" };
     }
     else if ([action isEqualToString:@"reindexSummaries"]) {
-        // Synchronous from the caller's POV — block until the engine
-        // reports completion. Reindex of ~720 memories is ~20 minutes;
-        // callers should expect a long-running response.
-        __block BOOL done = NO;
-        __block BOOL succ = NO;
-        __block NSUInteger n = 0;
-        __block NSError *err = nil;
-        NSCondition *cond = [[NSCondition alloc] init];
+        // Run asynchronously on the engine's background queue — blocking the
+        // main thread here with NSCondition deadlocks against viewContext and
+        // the completion callback on dispatch_get_main_queue(). Poll
+        // archive_maintenance() until pendingVectorOperations reaches 0.
         [engine recomputeAllVectorsWithCompletion:^(BOOL success, NSUInteger count, NSError * _Nullable e) {
-            [cond lock];
-            succ = success; n = count; err = e; done = YES;
-            [cond signal];
-            [cond unlock];
+            if (success) {
+                NSLog(@"[archive_maintenance] reindexSummaries complete: %lu vectors", (unsigned long)count);
+            } else {
+                NSLog(@"[archive_maintenance] reindexSummaries failed: %@", e.localizedDescription ?: @"unknown error");
+            }
         }];
-        [cond lock];
-        while (!done) [cond wait];
-        [cond unlock];
-        actionResult = @{
-            @"status":         succ ? @"reindex_complete" : @"reindex_failed",
-            @"reindexedCount": @(n),
-        };
+        actionResult = @{ @"status": @"reindex_started" };
     }
     else if ([action isEqualToString:@"erase"]) {
         NSUInteger erased = [engine eraseVectorsForActiveEmbedder];

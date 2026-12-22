@@ -229,6 +229,27 @@ try:
     ok(upd.get("status") == "not_found", f"B: archive_update(author=A) cannot modify A's entry ({upd.get('status')})")
     ers = B.tool("archive_erase", title="A entry 0", author="A")
     ok(ers.get("status") == "not_found", f"B: archive_erase(author=A) cannot erase A's entry ({ers.get('status')})")
+
+    print("[phase 9] archive_maintenance(reindexSummaries) runs async without deadlocking")
+    # Wait for earlier store vector ops to drain before starting reindex.
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        st = A.tool("archive_maintenance")
+        if (st.get("archive") or {}).get("pendingVectorOperations", 0) == 0:
+            break
+        time.sleep(0.1)
+    rx = A.tool("archive_maintenance", action="reindexSummaries")
+    ok(rx.get("status") == "reindex_started",
+       f"A: reindexSummaries returns reindex_started immediately (got {rx.get('status')})")
+    deadline = time.time() + 30
+    pending = (rx.get("archive") or {}).get("pendingVectorOperations", 1)
+    while pending and time.time() < deadline:
+        time.sleep(0.1)
+        st = A.tool("archive_maintenance")
+        pending = (st.get("archive") or {}).get("pendingVectorOperations", 0)
+    ok(pending == 0, f"A: reindexSummaries drains pendingVectorOperations to 0 (got {pending})")
+    sr_after = A.tool("archive_search", query="Author A's entry", limit=5)
+    ok(sr_after.get("count", 0) > 0, f"A: archive_search still finds entries after reindex (got {sr_after.get('count')})")
 finally:
     for p in (B, A):
         if p: p.kill()
