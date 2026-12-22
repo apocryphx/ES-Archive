@@ -567,7 +567,6 @@
     ESArchiveVoiceProfile *compactAll = [ESArchiveVoiceProfile profileWithDictionary:@{
         @"name": @"compact-all",
         @"schemaStyle": @"compact",
-        @"responseStyle": @"compact",
         @"tools": @{}
     } name:@"compact-all" error:&err];
     XCTAssertNotNil(compactAll);

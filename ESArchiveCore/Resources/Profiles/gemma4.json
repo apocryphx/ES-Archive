@@ -2,7 +2,6 @@
   "name": "gemma4",
   "extends": "default",
   "schemaStyle": "compact",
-  "responseStyle": "compact",
   "include": [
     "archive_search",
     "archive_read",

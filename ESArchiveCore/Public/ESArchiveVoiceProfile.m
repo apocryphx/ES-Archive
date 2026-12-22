@@ -20,7 +20,6 @@ static NSError *ESProfileError(NSInteger code, NSString *message) {
 + (instancetype)codeDefaultProfile {
     return [[self alloc] initWithName:@"code-default"
                           schemaStyle:ESArchiveSchemaStyleFull
-                        responseStyle:ESArchiveResponseStyleFull
                    includedOperations:nil
                    excludedOperations:nil
                         toolOverrides:@{}];
@@ -115,16 +114,6 @@ static NSError *ESProfileError(NSInteger code, NSString *message) {
         }
     }
 
-    ESArchiveResponseStyle responseStyle = base.responseStyle;
-    if ([dict[@"responseStyle"] isKindOfClass:NSString.class]) {
-        NSString *s = [(NSString *)dict[@"responseStyle"] lowercaseString];
-        if ([s isEqualToString:@"compact"]) {
-            responseStyle = ESArchiveResponseStyleCompact;
-        } else if ([s isEqualToString:@"full"]) {
-            responseStyle = ESArchiveResponseStyleFull;
-        }
-    }
-
     NSArray<NSString *> *included = base.includedOperations;
     if ([dict[@"include"] isKindOfClass:NSArray.class]) {
         NSMutableArray<NSString *> *arr = [NSMutableArray array];
@@ -181,7 +170,6 @@ static NSError *ESProfileError(NSInteger code, NSString *message) {
 
     return [[self alloc] initWithName:([dict[@"name"] isKindOfClass:NSString.class] ? dict[@"name"] : (name ?: @"custom"))
                           schemaStyle:schemaStyle
-                        responseStyle:responseStyle
                    includedOperations:included
                    excludedOperations:(excluded.count > 0 ? [excluded copy] : nil)
                         toolOverrides:[mergedTools copy]];
@@ -189,7 +177,6 @@ static NSError *ESProfileError(NSInteger code, NSString *message) {
 
 - (instancetype)initWithName:(NSString *)name
                  schemaStyle:(ESArchiveSchemaStyle)schemaStyle
-               responseStyle:(ESArchiveResponseStyle)responseStyle
           includedOperations:(nullable NSArray<NSString *> *)includedOperations
           excludedOperations:(nullable NSSet<NSString *> *)excludedOperations
                toolOverrides:(NSDictionary<NSString *, NSDictionary<NSString *, id> *> *)toolOverrides {
@@ -197,7 +184,6 @@ static NSError *ESProfileError(NSInteger code, NSString *message) {
     if (self) {
         _name = [name copy];
         _schemaStyle = schemaStyle;
-        _responseStyle = responseStyle;
         _includedOperations = [includedOperations copy];
         _excludedOperations = [excludedOperations copy];
         _toolOverrides = [toolOverrides copy] ?: @{};

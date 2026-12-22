@@ -22,11 +22,6 @@ typedef NS_ENUM(NSInteger, ESArchiveSchemaStyle) {
     ESArchiveSchemaStyleCompactLLM = 1,
 };
 
-typedef NS_ENUM(NSInteger, ESArchiveResponseStyle) {
-    ESArchiveResponseStyleFull    = 0,
-    ESArchiveResponseStyleCompact = 1,
-};
-
 @interface ESArchiveVoiceProfile : NSObject <NSCopying>
 
 /// Pure code defaults (no resource overlay, all operations, full schema).
@@ -47,7 +42,6 @@ typedef NS_ENUM(NSInteger, ESArchiveResponseStyle) {
 
 @property (nonatomic, readonly, copy) NSString *name;
 @property (nonatomic, readonly) ESArchiveSchemaStyle schemaStyle;
-@property (nonatomic, readonly) ESArchiveResponseStyle responseStyle;
 
 /// Optional allowlist of canonical operation names (preserving order). nil = all operations.
 @property (nonatomic, readonly, copy, nullable) NSArray<NSString *> *includedOperations;
