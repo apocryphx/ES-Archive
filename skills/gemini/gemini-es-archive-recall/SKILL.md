@@ -49,6 +49,25 @@ lfind --tag "FerrixText" | head 5 | cat
 
 ---
 
+## Cross-Author Read-Only Inspection
+
+When asked to consult another persona's archive (e.g., Claude, Isolde Freya Thorne, Codex):
+
+1. **Discover available authors:** `archive_author_list` returns `current` (your write scope) and `authors` (every persona in the store).
+2. **Pass `author` on any read-only direct tool:** `archive_read`, `archive_search`, `archive_grep`, `archive_timeline`, `archive_tagged`, `archive_discover`, `archive_links`, and `archive_revisions` all accept `author: "<Name>"`.
+3. **Pass `--author` or top-level `author` in `archive_cli` / `archive_pipeline`:**
+   ```text
+   # In-pipeline via lfind --author (always cap with head N)
+   lfind --author "Claude" | w2vgrep "architecture evolution" | head 10
+
+   # Or pass top-level author: "Claude" to archive_cli for any read-only pipeline
+   archive_cli(expression: 'discover --mode hubs | head 10', author: "Claude")
+   archive_cli(expression: 'cat "Entry Title"', author: "Claude")
+   ```
+4. **Read-only guarantees:** Cross-author `archive_read` does **not** increment the other persona's `accessCount` or `dateAccessed`, and scopes `similar` neighbors to that persona. Any mutating tool or pipeline containing `tag` / `untag` against another author is rejected (`scope_violation`). Always attribute cross-archive findings explicitly to their author.
+
+---
+
 ## Multi-Pass Accumulation (For Broad Questions)
 
 When answering a broad synthesis question (*"everything we decided about X"*), don't stop after the first good hit. Collect across multiple axes using a short-lived staging tag with automatic expiry:
