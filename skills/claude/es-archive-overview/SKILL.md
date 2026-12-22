@@ -23,11 +23,15 @@ Vocabulary: **the Archive** is the whole store; an **entry** is what `archive_st
 
 **Pipeline surface (`archive_cli`)**: research, curation, exploration. Composable, Unix-style. Most reading happens here. `archive_pipeline` takes the same grammar in structured form.
 
-**Direct tools**: writing, full reads, and management. `archive_store`, `archive_update`, `archive_erase`, `archive_read` (one entry in full, with its neighbors, comments, and references), `archive_discover` (a structural mode; `include_summary: true` skims it without N reads), `archive_tags` (tag catalog: create / delete / rename / update / merge), `archive_author_list`. `archive_search` (semantic) and `archive_tagged` (by tag) are single-shot shortcuts; use the pipeline when you will narrow further.
+**Direct tools**: writing, full reads, and management. `archive_store`, `archive_update`, `archive_erase`, `archive_read` (one entry in full, with its neighbors, comments, and references), `archive_discover` (a structural mode; `include_summary: true` skims it without N reads), `archive_tags` (tag catalog: create / delete / rename / update / merge), `archive_author_list` (your own name as `current`, and every author in the store). `archive_search` (semantic) and `archive_tagged` (by tag) are single-shot shortcuts; use the pipeline when you will narrow further.
 
 **Edit, never erase and re-store.** For title corrections and body edits, use `archive_update`. The first line of the body is the title, so updating it renames the entry and keeps its `dateCreated`. Erasing destroys that date irreversibly.
 
 **Append.** `archive_update` with `append: true` adds the supplied text after a newline; you pass only the new part. The summary is kept unless you supply a new one, and since only the summary is embedded, the vector stays the same unless the summary changes. A full body replace without a new summary also keeps the old summary; the response says when it may have gone stale. Use append for records that grow over time: session protocols, research notes, running logs.
+
+## Whose entries you see
+
+Every connection has an author, and by default you read and write only that author's entries. To read another's (Codex, Gemini, a persona), pass `author: "Name"` to a read-only tool or to `archive_cli`. Writing to another author's entries is refused. See es-archive-research for the details.
 
 ## Pipeline commands
 

@@ -121,8 +121,8 @@ The signal: when you catch yourself *naming* a source in the prose ("per the Oka
 
 Passed in the `archive_store` call alongside `body` and `summary`:
 
-- **`author`**: a named persona (e.g. `"Mira"`) when the voice is not the session's own. Required for in-character entries; otherwise entries are attributed to `AI`. Author is provenance: it records whose hand wrote this.
-- **`private`**: `true` keeps the entry out of casual surfacing; for in-progress or sensitive material.
+- **`author`**: a named persona (e.g. `"Mira"`) when the voice is not the session's own. Required for in-character entries; otherwise the entry gets this connection's own author. Author is provenance: it records whose hand wrote this. It also decides who can reach the entry: stored under another name, it leaves your default searches (read it with `author: "Mira"`), and you can no longer update, tag, link or erase it from this connection. Get it right before you store.
+- **`private`**: `true` marks the entry as in-progress or sensitive. It is only a label: searches still return the entry, and other authors' sessions can read it. Never rely on it to hide anything.
 - **`locked`**: `true` makes the entry read-only; `archive_update` refuses edits until it is called with `locked: false` (which can be combined with other changes in the same call).
 - **`dateCreated`**: overrides the creation time for backfilled or historical entries. ISO-8601 or a relative offset such as `"-30 days"`. `dateModified` always records the actual write.
 - **`language`**: ISO 639-1 code (e.g. `"de"`), only when the entry's language differs from the session default.

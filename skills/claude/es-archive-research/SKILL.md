@@ -32,7 +32,7 @@ Don't narrate the search. Research, then answer as someone informed.
 
 **Curated project or person** → `lfind --tag "Name"`, only if a tag was previously authored. If uncertain, test with `lfind --tag "Name" | wc` first. Zero results means the tag doesn't exist; fall back to `grep`.
 
-**Recent activity** → `lfind --days N` inside a pipeline, or `lfind --author X` for one hand's recent work. For an ordered time window ("what did I store first", "what changed last month", "what was read last week"), use the direct tool `archive_timeline`: `by` created, modified, or accessed; `order` newest or oldest; `days` or `from`/`to` (ISO-8601 or a relative offset like `"-30 days"`); `tags` to scope; `include_summary: true` to skim. Each title carries a short age on the chosen axis (`· created 27 hours ago`, `· updated 2 hours ago`, decaying to `· Mar 12` and `· Mar 2026` with distance); `arc` rows in a pipeline carry the same suffix. The suffix is rendering, not data: it is true only at response time, so never copy it into an entry. When the exact instant matters (to feed `from`/`to`, or a `dateCreated` override), pass `exact: true` for ISO-8601 fields, or end a pipeline in `cat`.
+**Recent activity** → `lfind --days N` inside a pipeline, or `lfind --author X --days N` for another author's recent work (see Reading another author's entries). For an ordered time window ("what did I store first", "what changed last month", "what was read last week"), use the direct tool `archive_timeline`: `by` created, modified, or accessed; `order` newest or oldest; `days` or `from`/`to` (ISO-8601 or a relative offset like `"-30 days"`); `tags` to scope; `include_summary: true` to skim. Each title carries a short age on the chosen axis (`· created 27 hours ago`, `· updated 2 hours ago`, decaying to `· Mar 12` and `· Mar 2026` with distance); `arc` rows in a pipeline carry the same suffix. The suffix is rendering, not data: it is true only at response time, so never copy it into an entry. When the exact instant matters (to feed `from`/`to`, or a `dateCreated` override), pass `exact: true` for ISO-8601 fields, or end a pipeline in `cat`.
 
 **Buried signal** → `discover --mode forgotten | w2vgrep "concept phrase"`. The most powerful pipeline in the toolkit. Surfaces concept-relevant entries that recency-weighted search depresses because they're rarely accessed. Try this before concluding the Archive doesn't have something.
 
@@ -105,6 +105,18 @@ When you find a candidate, `archive_read` returns the full body, comments, refer
 ## archive_links for graph traversal
 
 `archive_links` gives graph topology without loading bodies: faster for following edges outward. Use `edge_filter: ["contradicts","disputes","corrects","revises"]` to find where the Archive questions its own earlier conclusions.
+
+## Reading another author's entries
+
+By default you see only your own author's entries, so an empty result means "not in mine". Look at another author's when the user asks what Codex, Gemini or a persona recorded, or when the work was plainly done there. Don't widen every search by habit, and say so when you did.
+
+- **Get the exact name** from `archive_author_list`. Names are case-sensitive, and an unknown one returns nothing rather than an error: `gemini` finds zero entries where `Gemini` finds them all. One persona may appear under several spellings.
+- **Direct tools:** pass `author: "Gemini"` to `archive_read`, `archive_search`, `archive_grep`, `archive_timeline`, `archive_tagged`, `archive_discover`, `archive_links` or `archive_revisions`.
+- **Pipelines:** pass `author` beside the expression in `archive_cli`, or start with `lfind --author "Gemini" | ...`. The flag sets the author for the whole pipeline, and naming two is an error; to compare two authors, run two pipelines.
+- **Reading only.** A pipeline with `tag` or `untag` is refused (`scope_violation`), so the accumulation tag above does not work here; keep the titles yourself. Update, erase, comment and link do not reach another author's entries: they report `not_found`, or act on an entry of your own with the same title.
+- **No trace left.** Reading another author's entry does not raise its access count. Its similar neighbors come from that author's entries.
+
+Name the author when you report: "Codex concluded", not "the Archive says". To keep something from it, store your own entry that says whose it was.
 
 ## Provenance when reporting
 
