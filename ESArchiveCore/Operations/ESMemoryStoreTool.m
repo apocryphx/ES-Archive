@@ -14,7 +14,6 @@
 #import "ESDateArgument.h"
 #import "ESRelativeDate.h"
 #import "CDMemory.h"
-#import "CDVector.h"
 #import "CDMemoryLookup.h"
 #import "CDTag.h"
 #import "ESVectorEngine.h"
@@ -191,38 +190,28 @@
                                            task:ESEmbeddingTaskDocument]
         : nil;
 
-    // Similarity flare — search existing cache before new vector enters it,
-    // scoped to this persona's own vectors so the flare can't surface another
-    // persona's memory.
+    // Similarity flare — search existing cache before the new vector enters it,
+    // scoped to this persona's own memory IDs.
     NSArray *similar = nil;
     if (vectorData) {
-        // Collect the persona's active-embedder vector IDs with an ID-only
-        // fetch on CDVector. The previous form fetched every CDMemory in scope
-        // with its vectors prefetched, which materialized the whole persona
-        // (and its vector blobs) on every store — O(n) object graph per call.
-        NSMutableSet<NSManagedObjectID *> *scopedVectorIDs = [NSMutableSet set];
-        NSString *activeID = [ESVectorEngine summaryEmbedder].identifier;
-        if ([scope.author isKindOfClass:NSString.class] && scope.author.length > 0 && activeID) {
-            NSFetchRequest *vfetch = [NSFetchRequest fetchRequestWithEntityName:@"CDVector"];
-            vfetch.resultType = NSManagedObjectIDResultType;
-            vfetch.includesSubentities = NO;
-            vfetch.predicate = [NSPredicate predicateWithFormat:
-                @"memory.author == %@ AND embedder.identifier == %@", scope.author, activeID];
-            [scopedVectorIDs addObjectsFromArray:([ctx executeFetchRequest:vfetch error:nil] ?: @[])];
+        NSMutableSet<NSManagedObjectID *> *scopedMemoryIDs = [NSMutableSet set];
+        if ([scope.author isKindOfClass:NSString.class] && scope.author.length > 0) {
+            NSFetchRequest *mfetch = [NSFetchRequest fetchRequestWithEntityName:@"CDMemory"];
+            mfetch.resultType = NSManagedObjectIDResultType;
+            mfetch.includesSubentities = NO;
+            mfetch.predicate = [NSPredicate predicateWithFormat:@"author == %@", scope.author];
+            [scopedMemoryIDs addObjectsFromArray:([ctx executeFetchRequest:mfetch error:nil] ?: @[])];
         }
-        // Exclude the new entry by identity. Its vector is not in the cache
-        // yet (generateVector runs below), so today this is a guard; by title
-        // it was a bug — a pre-existing entry with the same title, the
-        // likeliest near-duplicate, was hidden from the flare.
         similar = [[ESVectorEngine shared]
             topKSimilarToVector:vectorData
                           limit:2
               excludingMemoryID:memory.objectID
-               allowedVectorIDs:scopedVectorIDs];
-    }
+               allowedMemoryIDs:scopedMemoryIDs];
 
-    // Enqueue async vector save to Core Data
-    [memory generateVector];
+        // Persist the already-computed embedding straight into the local sidecar
+        // (avoids re-encoding and never writes to Core Data / CloudKit).
+        [[ESVectorEngine shared] storeVectorData:vectorData forMemory:memory];
+    }
 
     NSISO8601DateFormatter *df = [CDMemoryLookup sharedFormatter];
     NSMutableDictionary *result = [@{

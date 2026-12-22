@@ -366,10 +366,26 @@ static NSString *sDefaultAuthorOverride = nil;
     return connections;
 }
 
-#pragma mark - Vector Generation
+#pragma mark - Vector Generation & Lookup
+
+- (nullable NSData *)summaryVector {
+    ESVectorEngine *engine = [ESVectorEngine engineForCoordinator:self.managedObjectContext.persistentStoreCoordinator]
+        ?: [ESVectorEngine shared];
+    NSManagedObjectID *oid = self.objectID;
+    if (oid && !oid.isTemporaryID) {
+        return [engine cachedVectorForMemoryID:oid];
+    }
+    return [engine cachedVectorForMemoryUUID:self.uuid.UUIDString];
+}
+
+- (BOOL)hasSummaryVector {
+    return self.summaryVector != nil;
+}
 
 - (void)generateVector {
-    [[ESVectorEngine shared] enqueueVectorForMemory:self];
+    ESVectorEngine *engine = [ESVectorEngine engineForCoordinator:self.managedObjectContext.persistentStoreCoordinator]
+        ?: [ESVectorEngine shared];
+    [engine enqueueVectorForMemory:self];
 }
 
 #pragma mark - Vector Selection (multi-embedder)

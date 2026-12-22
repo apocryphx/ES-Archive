@@ -261,7 +261,8 @@ static NSArray<NSString *> *ESUUIDLeafEntities(void) {
 
         [self collapseMemoryDuplicatesInContext:ctx];
         [self collapseLeafAndTagDuplicatesInContext:ctx];
-        [self healVectorInvariants:ctx];
+        // Vectors now live in the local SQLite sidecar, not CloudKit; no
+        // startup CDVector/CDEmbedder invariant healing needed.
     });
 }
 

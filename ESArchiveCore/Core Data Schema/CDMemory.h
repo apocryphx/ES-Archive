@@ -65,23 +65,27 @@ typedef NS_ENUM(NSInteger, CDMemoryErrorCode) {
 - (NSArray<CDLink *> *)incomingLinks;
 - (NSArray<NSDictionary *> *)connectedMemorySummaries;
 
-#pragma mark - Vector Generation
+#pragma mark - Vector Generation & Lookup
 
-/// Generate vector embedding from body text. Async — saves in a second transaction.
+/// Cached summary embedding vector from the local sidecar index (O(1),
+/// does NOT fire a Core Data fault for saved objects).
+@property (nonatomic, readonly, nullable) NSData *summaryVector;
+
+/// YES if a summary embedding vector is cached locally for this memory
+/// (O(1), does NOT fire a Core Data fault for saved objects).
+@property (nonatomic, readonly) BOOL hasSummaryVector;
+
+/// Generate vector embedding from summary text into the local sidecar.
 - (void)generateVector;
 
-#pragma mark - Vector Selection (multi-embedder)
+#pragma mark - Vector Selection (legacy multi-embedder compatibility)
 
-/// The CDVector for this memory produced by the embedder with the given
-/// identifier, or nil if no such vector exists. With Phase-1 multi-embedder
-/// schema, each memory may have multiple vectors (one per embedder); this
-/// is the typed lookup.
+/// Deprecated legacy Core Data lookup — kept only for compatibility.
+/// Prefer `memory.summaryVector`.
 - (nullable CDVector *)vectorForEmbedderIdentifier:(NSString *)identifier;
 
-/// The CDVector for this memory produced by the currently active summary
-/// embedder. Resolves via ESVectorEngine.summaryEmbedder.identifier, then
-/// dispatches to vectorForEmbedderIdentifier:. Returns nil if no summary
-/// embedder is registered or if no matching vector exists for this memory.
+/// Deprecated legacy Core Data lookup — kept only for compatibility.
+/// Prefer `memory.summaryVector`.
 - (nullable CDVector *)vectorForActiveEmbedder;
 
 #pragma mark - Core Data Properties

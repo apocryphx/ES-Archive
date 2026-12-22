@@ -87,22 +87,6 @@ static const NSUInteger kEdgeBatchSize = 2000;
         linkReq.propertiesToFetch = @[@"sourceMemory", @"targetMemory"];
         NSArray<NSDictionary *> *linkRows = [ctx executeFetchRequest:linkReq error:nil] ?: @[];
 
-        // memory id -> active-embedder vector id, for the scope.
-        NSMutableDictionary<NSManagedObjectID *, NSManagedObjectID *> *vectorByMemory = [NSMutableDictionary dictionary];
-        if (activeEmbedderID) {
-            NSFetchRequest *vecReq = [NSFetchRequest fetchRequestWithEntityName:@"CDVector"];
-            vecReq.resultType = NSDictionaryResultType;
-            vecReq.propertiesToFetch = @[oid, @"memory"];
-            vecReq.predicate = persona
-                ? [NSPredicate predicateWithFormat:@"embedder.identifier == %@ AND memory.author == %@", activeEmbedderID, persona]
-                : [NSPredicate predicateWithFormat:@"embedder.identifier == %@", activeEmbedderID];
-            for (NSDictionary *row in ([ctx executeFetchRequest:vecReq error:nil] ?: @[])) {
-                NSManagedObjectID *m = row[@"memory"];
-                NSManagedObjectID *v = row[@"oid"];
-                if (m && v) vectorByMemory[m] = v;
-            }
-        }
-
         NSMutableArray<ESGraphBuildNode *> *nodes = [NSMutableArray arrayWithCapacity:memRows.count];
         int64_t maxAccess = 1;
         for (NSDictionary *row in memRows) {
@@ -110,7 +94,6 @@ static const NSUInteger kEdgeBatchSize = 2000;
             n.memoryID = row[@"oid"];
             n.author = row[@"author"];
             n.accessCount = [row[@"accessCount"] longLongValue];
-            n.vectorID = vectorByMemory[n.memoryID];
             if (n.accessCount > maxAccess) maxAccess = n.accessCount;
             [nodes addObject:n];
         }
@@ -123,9 +106,9 @@ static const NSUInteger kEdgeBatchSize = 2000;
             [links addObject:e];
         }
 
-        ESLog(@"[GraphBuilder] snapshot: %lu memories, %lu links, %lu vectors (%@)",
+        ESLog(@"[GraphBuilder] snapshot: %lu memories, %lu links (%@)",
               (unsigned long)nodes.count, (unsigned long)links.count,
-              (unsigned long)vectorByMemory.count, persona ?: @"All");
+              persona ?: @"All");
 
         [self deliver:^{ onNodes(nodes, links, maxAccess); }];
 
@@ -147,12 +130,12 @@ static const NSUInteger kEdgeBatchSize = 2000;
     NSDictionary<NSManagedObjectID *, ESVectorCacheEntry *> *snapshot = [engine cacheSnapshot];
     NSUInteger dim = [engine cacheDimension];
 
-    // Rows of the matrix: every node whose vector is in the cache, in node order.
+    // Rows of the matrix: every node whose memoryID has a vector in the cache, in node order.
     NSMutableArray<NSNumber *> *rowNodeIndex = [NSMutableArray arrayWithCapacity:nodes.count];
     for (NSUInteger i = 0; i < nodes.count; i++) {
         ESGraphBuildNode *n = nodes[i];
-        if (!n.vectorID) continue;
-        ESVectorCacheEntry *entry = snapshot[n.vectorID];
+        if (!n.memoryID) continue;
+        ESVectorCacheEntry *entry = snapshot[n.memoryID];
         if (!entry || entry.vectorData.length != dim * sizeof(float)) continue;
         [rowNodeIndex addObject:@(i)];
     }
@@ -166,7 +149,7 @@ static const NSUInteger kEdgeBatchSize = 2000;
     if (!matrix) { [self deliver:^{ onDone(); }]; return; }
     for (NSUInteger r = 0; r < n; r++) {
         ESGraphBuildNode *node = nodes[rowNodeIndex[r].unsignedIntegerValue];
-        memcpy(matrix + r * dim, snapshot[node.vectorID].vectorData.bytes, dim * sizeof(float));
+        memcpy(matrix + r * dim, snapshot[node.memoryID].vectorData.bytes, dim * sizeof(float));
     }
     snapshot = nil;   // release the entries; the matrix is all we need now
 

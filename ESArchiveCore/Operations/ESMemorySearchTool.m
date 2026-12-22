@@ -13,8 +13,6 @@
 #import "ESVectorEngine.h"
 #import "ESVectorSearchResult.h"
 #import "CDMemory.h"
-#import "CDVector.h"
-#import "CDTag.h"
 #import "CDTag.h"
 #import "ESMemoryToolBase.h"
 
@@ -112,7 +110,7 @@
     // or the explicitly requested read-only author.
     NSString *readAuthor = [ESMemoryToolBase readAuthorForScope:scope.author
                                                        explicit:[ESMemoryToolBase stringFromArgs:arguments key:@"author"]];
-    NSSet<NSManagedObjectID *> *allowedVectorIDs = nil;
+    NSSet<NSManagedObjectID *> *allowedMemoryIDs = nil;
     {
         NSManagedObjectContext *ctx = store.viewContext;
 
@@ -120,9 +118,6 @@
         [preds addObject:[ESMemoryToolBase scopePredicateForAuthor:readAuthor]];
 
         if (tagNames) {
-            // Resolve each name case-insensitively via findByName: (==[cd]),
-            // collect CDTag objects, then constrain by tag identity. NSPredicate's
-            // [cd] modifier does not apply element-wise to IN, so we resolve first.
             NSMutableArray<CDTag *> *tags = [NSMutableArray array];
             for (NSString *name in tagNames) {
                 CDTag *tag = [CDTag findByName:name context:ctx];
@@ -143,22 +138,16 @@
         NSFetchRequest *fetch = [CDMemory fetchRequest];
         fetch.predicate = [NSCompoundPredicate andPredicateWithSubpredicates:preds];
         fetch.includesSubentities = NO;
-        fetch.relationshipKeyPathsForPrefetching = @[@"vector"];
+        fetch.resultType = NSManagedObjectIDResultType;
 
         NSError *fetchError = nil;
-        NSArray<CDMemory *> *matches = [ctx executeFetchRequest:fetch error:&fetchError];
+        NSArray<NSManagedObjectID *> *matchIDs = [ctx executeFetchRequest:fetch error:&fetchError];
         if (fetchError) {
             if (error) *error = fetchError;
             return nil;
         }
 
-        NSMutableSet<NSManagedObjectID *> *ids = [NSMutableSet set];
-        for (CDMemory *m in matches) {
-            CDVector *v = [m vectorForActiveEmbedder];
-            if (v) [ids addObject:v.objectID];
-        }
-
-        if (ids.count == 0) {
+        if (matchIDs.count == 0) {
             NSMutableDictionary *empty = [@{
                 @"query": query,
                 @"count": @0,
@@ -169,13 +158,13 @@
             if (tagNames) empty[@"tags"] = tagNames;
             return empty;
         }
-        allowedVectorIDs = ids;
+        allowedMemoryIDs = [NSSet setWithArray:matchIDs];
     }
 
     NSArray<ESVectorSearchResult *> *results = [[ESVectorEngine shared] searchWithQuery:query
                                                                                   limit:limit
                                                                              decayLevel:focusOverride
-                                                                       allowedVectorIDs:allowedVectorIDs];
+                                                                       allowedMemoryIDs:allowedMemoryIDs];
 
     NSMutableArray *output = [NSMutableArray arrayWithCapacity:results.count];
     NSMutableArray *rankedIDs = [NSMutableArray arrayWithCapacity:results.count];

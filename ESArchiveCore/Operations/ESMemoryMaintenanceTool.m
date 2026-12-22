@@ -136,30 +136,8 @@
     NSUInteger memoryCount = [ctx countForFetchRequest:memReq error:&countErr];
     if (countErr) memoryCount = 0;
 
-    NSUInteger activeVectorCount = 0;
-    NSUInteger missingActive = 0;
-    if (active.identifier.length > 0) {
-        NSFetchRequest *vecReq = [NSFetchRequest fetchRequestWithEntityName:@"CDVector"];
-        vecReq.predicate = [NSPredicate predicateWithFormat:@"embedderIdentifier == %@", active.identifier];
-        countErr = nil;
-        activeVectorCount = [ctx countForFetchRequest:vecReq error:&countErr];
-        if (countErr) activeVectorCount = 0;
-
-        NSFetchRequest *missingReq = [NSFetchRequest fetchRequestWithEntityName:@"CDMemory"];
-        missingReq.includesSubentities = NO;
-        // Memories that (a) lack any active-embedder vector AND (b) have an
-        // embeddable summary. The outer parentheses around the AND group are
-        // load-bearing — without them NSPredicate's AND > OR precedence
-        // makes any memory with a summary count as missing regardless of
-        // vector status.
-        missingReq.predicate = [NSPredicate predicateWithFormat:
-            @"(SUBQUERY(vectors, $v, $v.embedderIdentifier == %@).@count == 0) AND "
-            @"(summary != nil AND summary != %@)",
-            active.identifier, @""];
-        countErr = nil;
-        missingActive = [ctx countForFetchRequest:missingReq error:&countErr];
-        if (countErr) missingActive = 0;
-    }
+    NSUInteger activeVectorCount = [engine activeVectorCount];
+    NSUInteger missingActive = [engine entriesWithoutActiveVectorCountInContext:ctx];
 
     NSDictionary *staleReport = [engine staleVectorReport];
 

@@ -32,7 +32,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong) NSManagedObjectID *memoryID;
 @property (nonatomic, copy, nullable) NSString *author;
 @property (nonatomic) int64_t accessCount;
-@property (nonatomic, strong, nullable) NSManagedObjectID *vectorID;   // active-embedder vector, if any
 @end
 
 @interface ESGraphBuildEdge : NSObject

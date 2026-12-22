@@ -87,36 +87,15 @@
 - (NSArray<NSManagedObjectID *> *)applyToInput:(nullable NSArray<NSManagedObjectID *> *)prior
                                         context:(NSManagedObjectContext *)ctx
                                           error:(NSError **)errOut {
-    // If a prior population exists, build the allowedVectorIDs set so the
-    // engine ranks WITHIN that population (not the full corpus).
-    NSSet<NSManagedObjectID *> * _Nullable allowedVectorIDs = nil;
-
-    if (prior) {
-        NSFetchRequest *vfetch = [CDMemory fetchRequest];
-        vfetch.predicate = [NSPredicate predicateWithFormat:@"SELF IN %@", [NSSet setWithArray:prior]];
-        vfetch.includesSubentities = NO;
-        vfetch.relationshipKeyPathsForPrefetching = @[@"vector"];
-        NSError *vErr = nil;
-        NSArray<CDMemory *> *priorMemories = [ctx executeFetchRequest:vfetch error:&vErr];
-        if (vErr) {
-            if (errOut) *errOut = vErr;
-            return @[];
-        }
-
-        NSMutableSet<NSManagedObjectID *> *vIDs = [NSMutableSet setWithCapacity:priorMemories.count];
-        for (CDMemory *m in priorMemories) {
-            CDVector *v = [m vectorForActiveEmbedder];
-            if (v) [vIDs addObject:v.objectID];
-        }
-        if (vIDs.count == 0) return @[];  // no embedded memories in prior
-        allowedVectorIDs = vIDs;
-    }
+    // If a prior population exists, pass its memory objectIDs straight to the
+    // vector engine (cache is keyed by CDMemory.objectID — zero Core Data fetch).
+    NSSet<NSManagedObjectID *> * _Nullable allowedMemoryIDs = prior ? [NSSet setWithArray:prior] : nil;
 
     NSArray<ESVectorSearchResult *> *results =
         [[ESVectorEngine shared] searchWithQuery:_query
                                             limit:_limit
                                        decayLevel:_focus
-                                 allowedVectorIDs:allowedVectorIDs];
+                                 allowedMemoryIDs:allowedMemoryIDs];
 
     // Threshold filter: r.score IS raw cosine similarity (pre-decay). The
     // caller-supplied threshold is on the same scale. A user who reads

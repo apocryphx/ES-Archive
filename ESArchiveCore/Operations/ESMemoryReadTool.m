@@ -13,7 +13,6 @@
 #import "ESMemoryReadTool.h"
 #import "CDMemory.h"
 #import "CDMemoryRevision.h"
-#import "CDVector.h"
 #import "CDReference.h"
 #import "CDMarginalia.h"
 #import "CDMemoryLookup.h"
@@ -148,23 +147,17 @@
     }
     result[@"comments"] = comments;
 
-    // Similar memories (vector search), scoped to the read target's vectors so
+    // Similar memories (vector search), scoped to the read target's memory IDs so
     // the flare stays inside the archive being read.
-    NSMutableSet<NSManagedObjectID *> *scopedVectorIDs = [NSMutableSet set];
-    {
-        NSFetchRequest *vfetch = [CDMemory fetchRequest];
-        vfetch.predicate = [ESMemoryToolBase scopePredicateForAuthor:readAuthor];
-        vfetch.includesSubentities = NO;
-        vfetch.relationshipKeyPathsForPrefetching = @[@"vector"];
-        NSArray<CDMemory *> *scoped = [ctx executeFetchRequest:vfetch error:nil];
-        for (CDMemory *sm in scoped) {
-            CDVector *sv = [sm vectorForActiveEmbedder];
-            if (sv) [scopedVectorIDs addObject:sv.objectID];
-        }
-    }
+    NSFetchRequest *vfetch = [CDMemory fetchRequest];
+    vfetch.predicate = [ESMemoryToolBase scopePredicateForAuthor:readAuthor];
+    vfetch.includesSubentities = NO;
+    vfetch.resultType = NSManagedObjectIDResultType;
+    NSArray<NSManagedObjectID *> *scopedIDs = [ctx executeFetchRequest:vfetch error:nil] ?: @[];
+    NSSet<NSManagedObjectID *> *scopedMemoryIDs = [NSSet setWithArray:scopedIDs];
     NSArray<ESVectorSearchResult *> *similar = [[ESVectorEngine shared] similarToMemory:memory
                                                                                   limit:5
-                                                                       allowedVectorIDs:scopedVectorIDs];
+                                                                       allowedMemoryIDs:scopedMemoryIDs];
     NSMutableArray *similarOut = [NSMutableArray array];
     for (ESVectorSearchResult *r in similar) {
         if ([r.memory.uuid isEqual:memory.uuid]) continue; // Skip self

@@ -37,6 +37,7 @@ NSErrorDomain const ESArchiveErrorDomain = @"com.elarity.ESArchiveCore";
     }
 
     ESArchive *archive = [[self alloc] initWithConfiguration:cfg];
+    [[ESVectorEngine shared] attachToPersistentContainer:[ESCoreDataStack shared].persistentContainer];
     [archive warmVectorCache];
     return archive;
 }

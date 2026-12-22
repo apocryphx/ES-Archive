@@ -13,7 +13,6 @@
 #import <ESArchiveCore/ESVectorEngine.h>
 #import <ESArchiveCore/ESVectorSearchResult.h>
 #import <ESArchiveCore/CDMemory.h>
-#import <ESArchiveCore/CDVector.h>
 #import <ESArchiveCore/CDLink.h>
 
 NSNotificationName const ESGraphDidUpdateNotification = @"ESGraphDidUpdate";
@@ -67,7 +66,7 @@ static const CGFloat    kAlphaNudgeLinkChange   = 0.2;
 // Vector IDs of the current persona's memories, for scoping similarity to
 // within-persona. nil in All mode (unscoped, cross-persona edges allowed).
 // Recomputed per buildGraph.
-@property (nonatomic, strong, nullable) NSSet<NSManagedObjectID *> *allowedVectorIDs;
+@property (nonatomic, strong, nullable) NSSet<NSManagedObjectID *> *allowedMemoryIDs;
 // In-flight background build, if any. Replaced (and the old one cancelled)
 // by every buildGraph; deltas that arrive mid-build schedule a rebuild.
 @property (nonatomic, strong, nullable) ESGraphBuilder *builder;
@@ -163,8 +162,8 @@ static const CGFloat    kAlphaNudgeLinkChange   = 0.2;
 // (unscoped in All / witness mode). limit:2 leaves room to skip the self-hit.
 - (NSArray<ESVectorSearchResult *> *)nearestNeighborsForMemory:(CDMemory *)mem
                                                         engine:(ESVectorEngine *)engine {
-    if (self.allowedVectorIDs) {
-        return [engine similarToMemory:mem limit:2 allowedVectorIDs:self.allowedVectorIDs];
+    if (self.allowedMemoryIDs) {
+        return [engine similarToMemory:mem limit:2 allowedMemoryIDs:self.allowedMemoryIDs];
     }
     return [engine similarToMemory:mem limit:2];
 }
@@ -423,7 +422,7 @@ static const CGFloat    kAlphaNudgeLinkChange   = 0.2;
 
     [self.graph removeAllNodesAndEdges];
     [self.nodeMap removeAllObjects];
-    self.allowedVectorIDs = nil;
+    self.allowedMemoryIDs = nil;
 
     ESGraphBuilder *builder = [[ESGraphBuilder alloc] initWithPersona:self.selectedPersona];
     self.builder = builder;
@@ -490,7 +489,7 @@ static const CGFloat    kAlphaNudgeLinkChange   = 0.2;
         node.connectionCount = [linkCounts countForObject:b.memoryID];
         node.velocity = CGPointZero;
         node.visible = YES;
-        if (allowed && b.vectorID) [allowed addObject:b.vectorID];
+        if (allowed && b.memoryID) [allowed addObject:b.memoryID];
 
         self.nodeMap[b.memoryID] = node;
         [self.graph addNode:node];
@@ -502,7 +501,7 @@ static const CGFloat    kAlphaNudgeLinkChange   = 0.2;
             [satellites addObject:node];
         }
     }
-    self.allowedVectorIDs = allowed;
+    self.allowedMemoryIDs = allowed;
 
     // Satellites start on a seed; the similarity edge that arrives later pulls
     // each one toward its real neighbor. (The synchronous build placed them at
@@ -603,15 +602,13 @@ static const CGFloat    kAlphaNudgeLinkChange   = 0.2;
         if (c.count > giant.count) giant = c;
     }
 
-    // Vector IDs of the giant's members, to scope each bridge search so the
+    // Memory IDs of the giant's members, to scope each bridge search so the
     // island can only attach to the giant (never to another island).
-    NSMutableSet<NSManagedObjectID *> *giantVectorIDs = [NSMutableSet set];
+    NSMutableSet<NSManagedObjectID *> *giantMemoryIDs = [NSMutableSet set];
     for (ESGraphNode *n in giant) {
-        CDMemory *m = (CDMemory *)[ctx objectWithID:n.memoryID];
-        CDVector *v = [m vectorForActiveEmbedder];
-        if (v) [giantVectorIDs addObject:v.objectID];
+        if (n.memoryID) [giantMemoryIDs addObject:n.memoryID];
     }
-    if (giantVectorIDs.count == 0) return;
+    if (giantMemoryIDs.count == 0) return;
 
     // Bridge each non-giant component with a single edge: across its members,
     // the one whose nearest giant node scores highest becomes the anchor.
@@ -623,7 +620,7 @@ static const CGFloat    kAlphaNudgeLinkChange   = 0.2;
         for (ESGraphNode *member in comp) {
             CDMemory *mem = (CDMemory *)[ctx objectWithID:member.memoryID];
             NSArray<ESVectorSearchResult *> *hits =
-                [engine similarToMemory:mem limit:1 allowedVectorIDs:giantVectorIDs];
+                [engine similarToMemory:mem limit:1 allowedMemoryIDs:giantMemoryIDs];
             for (ESVectorSearchResult *r in hits) {
                 ESGraphNode *tgt = self.nodeMap[r.memory.objectID];
                 if (!tgt) continue;

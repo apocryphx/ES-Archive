@@ -17,7 +17,6 @@
 #import <ESArchiveCore/CDTag.h>
 #import <ESArchiveCore/CDMarginalia.h>
 #import <ESArchiveCore/CDReference.h>
-#import <ESArchiveCore/CDVector.h>
 #import <ESArchiveCore/ESVectorEngine.h>
 
 NSString *const ESBackupManagerErrorDomain = @"ESBackupManagerErrorDomain";
